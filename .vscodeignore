@@ -1,0 +1,9 @@
+# Lista de permissão: o pacote leva só o necessário para executar. Qualquer arquivo
+# novo de desenvolvimento fica de fora por padrão, sem precisar de uma nova exclusão.
+**
+!dist/**
+!package.json
+!README.md
+!LICENSE
+!img/**
+dist/**/*.map

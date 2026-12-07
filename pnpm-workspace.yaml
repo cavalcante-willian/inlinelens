@@ -1,0 +1,16 @@
+# Configuração do pnpm. O `.npmrc` fica só para autenticação e registro (pnpm 11 em diante).
+# Uma chave desconhecida aqui falha o comando (pnpm 12): erro de digitação não passa em silêncio.
+
+# Versão do Node e do pnpm que não confere com `engines` é erro, não aviso.
+engineStrict: true
+
+# Scripts de instalação de dependências ficam bloqueados; só o que está aqui como `true` roda.
+# Pacote novo com script de instalação falha a instalação até alguém decidir aqui.
+allowBuilds:
+  # Só verifica assinatura de extensões (`vsce verify-signature`), que o projeto não usa.
+  "@vscode/vsce-sign": false
+
+# O `eslint-plugin-tsdoc` declara um `@typescript-eslint/utils` que recusa o TypeScript 6; usa-se
+# o mesmo `utils` do restante do lint, para haver uma só cópia.
+overrides:
+  "@typescript-eslint/utils": 8.74.0
