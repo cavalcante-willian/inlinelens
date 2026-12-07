@@ -1,0 +1,28 @@
+# Dependências e saídas de build
+node_modules/
+.pnpm-store/
+dist/
+saida_teste/
+coverage/
+documentacao_gerada/
+artefatos/
+*.vsix
+*.tsbuildinfo
+
+# Editor de teste (dados e downloads do executor de testes de integração)
+.vscode-test/
+
+# Credenciais e logs locais: o modelo `.env.example`, sem valores, é o único que se versiona
+.env
+.env.*
+!.env.example
+*.log
+
+# Arquivos de sistema e de outros editores
+.DS_Store
+Thumbs.db
+.idea/
+
+# .vscode/ é versionado: configuração compartilhada do editor. A negação fica aqui, e não no
+# ignore global de quem clona, que muitas vezes ignora `.vscode/`.
+!.vscode/
