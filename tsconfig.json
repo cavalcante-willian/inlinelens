@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"verbatimModuleSyntax": true,
+		"types": ["node"],
+		"noEmit": true,
+		"paths": { "@/*": ["./src/*"], "@teste/*": ["./teste/*"] }
+	},
+	"include": ["src/**/*.ts", "teste/unitario/**/*.ts", "vitest.config.mts"]
+}

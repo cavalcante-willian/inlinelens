@@ -1,0 +1,13 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"name": "InlineLens",
+	"entryPoints": ["src"],
+	"entryPointStrategy": "expand",
+	"tsconfig": "tsconfig.build.json",
+	"out": "documentacao_gerada",
+	"excludePrivate": true,
+	"excludeInternal": true,
+	"readme": "none",
+	"validation": { "notExported": true, "invalidLink": true, "notDocumented": false },
+	"treatWarningsAsErrors": true
+}
