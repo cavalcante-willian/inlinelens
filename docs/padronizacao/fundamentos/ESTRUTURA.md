@@ -1,0 +1,633 @@
+[Índice](../../PADRONIZACAO_INDEX.md) · [Próximo: NOMENCLATURA.md →](../codigo/NOMENCLATURA.md)
+
+# Organização Estrutural — InlineLens
+
+> **Nota sobre exemplos**: os trechos de código e as árvores de diretório
+> abaixo são ilustrativos — a regra normativa é o texto conceitual, não
+> os nomes exatos de arquivo/tipo exibidos.
+
+## Sobre Este Documento
+
+Define a árvore de diretórios do projeto, a regra de dependência entre
+camadas e onde cada tipo de arquivo deve
+morar. Nenhuma estrutura aqui é "a forma como aconteceu" — cada pasta
+existe para impor a direção de dependência decidida, não só para organizar
+por gosto.
+
+**Quando consultar:**
+
+- Ao criar um arquivo novo e não saber em qual camada/pasta ele deveria morar
+- Ao revisar um PR que adiciona uma dependência nova entre camadas
+- Ao propor mover um tipo de um lugar para outro
+- Ao adicionar uma opção de configuração nova
+- Ao decidir onde um fake/fixture de teste deve viver
+
+---
+
+## Visão Geral da Árvore na Raiz
+
+```text
+inlinelens/
+├── package.json               # manifesto da extensão e scripts (ver qualidade/BUILD.md)
+├── pnpm-lock.yaml             # versões travadas
+├── tsconfig.base.json         # opções estritas compartilhadas (ver codigo/TYPESCRIPT.md)
+├── tsconfig.json              # src/ e teste/unitario/ — editor, lint e verificação de tipos
+├── tsconfig.build.json        # só `src/`, sem tipos do Node — o que é empacotado
+├── eslint.config.mjs          # regras de camada, segurança, código e documentação
+├── vitest.config.mts          # testes unitários e gate de cobertura
+├── webpack.config.js          # empacotamento dos dois destinos (computador e web)
+├── typedoc.json               # documentação gerada a partir do TSDoc
+├── .editorconfig, .ecrc       # indentação, fim de linha e a verificação dele
+├── .prettierrc.json, .prettierignore
+├── .markdownlint-cli2.yaml    # regras de Markdown da documentação
+├── .gitignore, .gitattributes
+├── .nvmrc                     # versão do Node (a mesma do desenvolvimento e do CI)
+├── .envrc                     # direnv: PATH do projeto
+├── .vscodeignore              # lista de permissão do que vai no pacote distribuído
+├── .vscode/                   # configuração compartilhada do editor (versionada)
+├── .github/                   # CODEOWNERS, actionlint e workflows do CI
+│   └── workflows/             #   ci, release, taggear e os fluxos reutilizáveis (_*.yml)
+├── src/
+│   ├── dominio/               # DOMÍNIO — TypeScript puro, sem `vscode` (`README.md` na camada e em cada pasta de assunto)
+│   ├── aplicacao/             # APLICAÇÃO — casos de uso e portas (idem)
+│   ├── adaptadores/           # ADAPTADORES — implementam as portas, falam com o editor (`README.md` na camada)
+│   ├── composicao/            # COMPOSIÇÃO — fábricas que ligam portas a adaptadores (`README.md` na camada)
+│   └── extensao.ts            # PONTO DE ENTRADA — `activate`/`deactivate`, só chama a composição
+├── teste/                     # TODOS os testes, fakes e fixtures — ao lado de `src/`, nunca dentro dela
+├── img/                       # recursos estáticos distribuídos (ícones da gutter)
+├── docs/                      # esta documentação de padronização
+│   └── padronizacao/
+│       ├── fundamentos/
+│       ├── codigo/
+│       ├── runtime/
+│       └── qualidade/
+├── tools/                     # ferramentaria de desenvolvimento — nunca distribuída
+│   ├── hooks/                 #   binário de git hooks (Rust; ver o README da pasta)
+│   ├── bin/                   #   wrappers de `git`/`gh` ativados por direnv
+│   ├── runner/                #   contêiner do runner do CI (Dockerfile, compose; ver o README da pasta)
+│   └── compatibilidade/       #   radar de compatibilidade com o editor (ver runtime/VSCODE.md)
+│       └── superficie-usada.json #  membros da API usados — versionado; o estado do radar fica no runner
+├── LICENSE                    # GPL-3.0-or-later
+└── README.md
+```
+
+`activate` e `deactivate` são os dois únicos identificadores em inglês do
+ponto de entrada: o editor exige esses nomes exatos na exportação do
+módulo (nome de API — ver [`NOMENCLATURA.md`](../codigo/NOMENCLATURA.md)).
+
+`tools/`, `docs/` e `teste/` não entram no pacote distribuído (ver
+`.vscodeignore` em [`qualidade/BUILD.md`](../qualidade/BUILD.md)).
+
+---
+
+## Camadas
+
+Uma pasta por responsabilidade de camada, dentro de **um único pacote**. A
+direção de dependência é imposta pelo lint (ver "Regra de dependência"
+abaixo), não por boa vontade.
+
+```text
+src/dominio/                            # DOMÍNIO — TypeScript puro, zero dependência de `vscode`
+├── resultado/
+│   └── Resultado.ts                    #   type Resultado<T, E>
+├── erro/
+│   ├── ErroDeConfiguracao.ts           #   união dos erros de configuração
+│   ├── ExpressaoRegularInvalida.ts     #   uma variante por arquivo
+│   ├── MargemInvalida.ts
+│   └── LinhaInvalida.ts
+├── invariante/
+│   ├── garantirExaustivo.ts            #   (valor: never): never — ver codigo/CONDICIONAIS.md
+│   └── garantirPresente.ts             #   lança Error diagnosticável sobre invariante interna
+├── valor/
+│   ├── Marca.ts                        #   type Marca<T, Nome> — tipos de marca
+│   ├── Linha.ts                        #   type Linha (base zero)
+│   ├── ehLinhaValida.ts
+│   ├── lerLinha.ts
+│   └── converterLinhaParaExibicao.ts   #   único ponto que soma 1 a uma linha
+├── diagnostico/
+│   ├── Diagnostico.ts                  #   interface Diagnostico (formato próprio, não o do editor)
+│   ├── Severidade.ts                   #   type Severidade = 'erro' | 'aviso' | 'informacao' | 'dica'
+│   ├── GrupoPorLinha.ts
+│   ├── agruparDiagnosticosPorLinha.ts  #   agrupa por linha e ordena por severidade
+│   └── POSICAO_NA_ORDEM_DE_GRAVIDADE.ts
+├── mensagem/
+│   ├── montarMensagemInline.ts         #   aplica o modelo ao diagnóstico
+│   ├── aplicarModelo.ts
+│   └── truncarMensagem.ts
+├── alinhamento/
+│   ├── calcularColunaVisual.ts         #   expande tabulações
+│   └── calcularMargemDeAlinhamento.ts
+├── exclusao/
+│   ├── RegraDeExclusao.ts              #   interface — ver codigo/CONDICIONAIS.md, nível 3
+│   ├── ExclusaoPorFonte.ts
+│   ├── ExclusaoPorMensagem.ts
+│   ├── ExclusaoPorExpressao.ts
+│   ├── lerExclusaoPorFonte.ts          #   "fonte(codigo)" → Resultado
+│   └── compilarExpressaoDeExclusao.ts  #   devolve Resultado<RegExp, ErroDeConfiguracao>
+├── transmutacao/
+│   ├── Transmutacao.ts                 #   regra "se o problema casa com X, mude a severidade/estilo"
+│   └── CatalogoDeTransmutacoes.ts      #   Map por identificador — ver codigo/CONDICIONAIS.md, nível 4
+└── configuracao/                       #   ver seção "Configuração" abaixo — estrutura própria
+
+src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depende só de `dominio`
+├── atualizacao_decoracoes/
+│   ├── AtualizarDecoracoes.ts          #   caso de uso: lê diagnósticos, aplica regras, entrega ao desenhista
+│   ├── AtualizarDecoracoesDeTodosOsEditores.ts
+│   ├── LimparDecoracoes.ts
+│   └── SelecionarDiagnosticosVisiveis.ts #  limita ao que cabe na área visível
+├── navegacao_problemas/
+│   ├── IrParaProximoProblema.ts
+│   ├── IrParaProblemaAnterior.ts
+│   ├── lerArgumentosDeNavegacao.ts     #   unknown (vem de keybindings.json) → Resultado
+│   └── montarCicloDeProblemas.ts       #   ordena e remove paradas duplicadas
+├── exclusao_problemas/
+│   └── ExcluirProblema.ts              #   grava a exclusão na configuração do usuário
+├── configuracao/
+│   ├── CarregarConfiguracao.ts         #   lê pela porta, valida, devolve ConfiguracaoDaExtensao
+│   ├── RecarregarConfiguracao.ts       #   reaplica após o usuário alterar a configuração
+│   └── descreverErroDeConfiguracao.ts  #   erro tipado → texto em português para o usuário
+├── concorrencia/                       #   ver runtime/CONCORRENCIA.md
+│   ├── Descartavel.ts                  #   interface { dispose(): void } — compatível com `Disposable`, sem importar `vscode`
+│   ├── SinalDeCancelamento.ts          #   interface { readonly cancelado: boolean }
+│   ├── ContadorDeGeracao.ts            #   descarta resultado obsoleto depois de um `await`
+│   ├── SerializadorDeOperacoes.ts      #   uma escrita por vez, na ordem de chegada
+│   └── cederOProcesso.ts               #   cede a linha de execução entre fatias de trabalho
+└── portas/                             #   um subpacote por assunto, nunca um arquivo solto por porta
+    ├── diagnosticos/
+    │   └── FonteDeDiagnosticos.ts      #   interface — obter(documento): readonly Diagnostico[]
+    ├── configuracao/
+    │   ├── LeitorDeConfiguracao.ts     #   leitura e escrita são portas separadas (ver princípio 1)
+    │   └── EscritorDeConfiguracao.ts
+    ├── decoracao/
+    │   └── DesenhistaDeDecoracoes.ts
+    ├── atraso/
+    │   └── EstrategiaDeAtraso.ts
+    ├── notificacao/
+    │   ├── NotificadorDeAviso.ts       #   mensagem visível ao usuário — uma porta por nível (ver qualidade/ERROS.md)
+    │   └── NotificadorDeErro.ts
+    └── log/
+        ├── ContextoDeLog.ts            #   metadados primitivos — nunca texto de diagnóstico (ver runtime/OBSERVABILIDADE.md)
+        ├── RegistradorDeInfo.ts        #   uma porta por nível de log (ver runtime/OBSERVABILIDADE.md)
+        ├── RegistradorDeAviso.ts
+        └── RegistradorDeErro.ts
+
+src/adaptadores/                        # ADAPTADORES — implementam as portas
+├── vscode/                             #   tudo que importa `vscode` mora aqui
+│   ├── diagnosticos/
+│   │   ├── FonteDeDiagnosticosDoEditor.ts   # implementa FonteDeDiagnosticos
+│   │   ├── converterSeveridade.ts           # enum do editor → Severidade (mapeamento estático)
+│   │   └── normalizarDocumento.ts           # Uri → string normalizada
+│   ├── decoracao/
+│   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
+│   │   ├── criarTiposDeDecoracao.ts
+│   │   └── tema/                            # cores e estilos do tema do editor
+│   ├── configuracao/
+│   │   ├── LeitorDeConfiguracaoDoEditor.ts
+│   │   └── EscritorDeConfiguracaoDoEditor.ts
+│   ├── gutter/                              # ícones na margem lateral
+│   ├── barra_de_status/
+│   ├── hover/                               # dica ao passar o ponteiro
+│   ├── code_lens/
+│   ├── comandos/                            # um arquivo por comando registrado
+│   │   └── registrarComandoAlternar.ts
+│   ├── eventos/                             # um arquivo por observador de evento do editor
+│   │   └── observarMudancaDeDiagnosticos.ts
+│   ├── fronteira/
+│   │   └── protegerCallbackDoEditor.ts      # único catch que não converte para variante — ver qualidade/ERROS.md
+│   ├── notificacao/
+│   │   └── NotificadorNoEditor.ts           # implementa as duas portas de notificação
+│   └── log/
+│       └── RegistradorNoCanalDeSaida.ts     # implementa as três portas de log
+└── atraso/                             #   adaptadores que não precisam de `vscode`
+    ├── AtrasoComDebounce.ts            #   implementa EstrategiaDeAtraso
+    └── SemAtraso.ts
+
+src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
+├── criarEstrategiaDeAtraso.ts
+├── criarFonteDeDiagnosticos.ts
+└── criarRegistrador.ts                 #   cada fábrica só é chamada por extensao.ts
+
+src/extensao.ts                         # PONTO DE ENTRADA — `activate` monta e registra; `deactivate` descarta
+```
+
+### Regra de dependência
+
+```text
+dominio                      ← não importa nenhuma outra camada, nem `vscode`
+aplicacao                    ← importa só `dominio` (define as interfaces de porta, não as implementa)
+adaptadores                  ← importa `dominio` e `aplicacao` (implementa as portas); só aqui existe `vscode`
+composicao + extensao.ts     ← importa tudo (único lugar que conhece todas as camadas ao mesmo tempo)
+```
+
+`aplicacao` nunca importa `adaptadores` — só as interfaces que ela mesma
+declara em `portas/`; é `composicao` que escolhe qual adaptador concreto
+injetar. Essa é a aplicação prática do princípio de inversão de dependência
+que sustenta a decisão de Clean Architecture.
+
+**Como a regra é imposta.** Diferente de uma divisão em módulos de build
+(onde o import simplesmente não existe no classpath), aqui as camadas
+compartilham o mesmo compilador — o `tsc` aceita um import indevido. O
+bloqueio é do **lint**, e por isso o lint é gate obrigatório do `./push` e
+do CI (ver [`qualidade/CICD.md`](../qualidade/CICD.md)):
+
+O mecanismo é a regra `no-restricted-imports` do ESLint, configurada **por
+camada** em `eslint.config.mjs`, e não uma regra de zonas: os imports do projeto
+usam o alias `@/...` (`src/`) e `@teste/...` (`teste/`), e comparar o texto do
+import dispensa um resolvedor de caminhos para a regra de camada. O alias é
+obrigatório: `../` é proibido (`no-restricted-imports`, em todo bloco), e só
+`./` é relativo. O alias vale no `tsc` (`paths`), no Vitest e no webpack
+(`alias`); nos testes de integração, que rodam como JavaScript compilado sem
+empacotador, o `tsc-alias` reescreve os caminhos depois da compilação. Cada camada recebe a lista **completa** do que
+não pode importar (uma configuração por camada substitui a anterior, não se
+soma):
+
+| Camada | Não pode importar |
+|---|---|
+| `dominio` | `vscode`, `aplicacao`, `adaptadores`, `composicao` |
+| `aplicacao` | `vscode`, `adaptadores`, `composicao` |
+| `adaptadores` | `composicao` |
+| `composicao` e `extensao.ts` | (nada além do que vale para todas, abaixo) |
+| **todas** de `src/` | `teste/`, qualquer módulo exclusivo do Node (`node:*`, `fs`, `path`, `child_process`, `http`...) |
+
+Os ciclos entre arquivos são pegos por `import-x/no-cycle`, que depende de o
+`import-x` conhecer o analisador de TypeScript e as extensões `.ts`
+(`importX.flatConfigs.typescript.settings`) — sem isso a regra fica ligada e não
+enxerga nada, como se verificou ao testá-la com um ciclo de propósito.
+
+Se `src/dominio/diagnostico/agruparDiagnosticosPorLinha.ts` tentar
+`import { Uri } from 'vscode'`, o lint falha — o domínio só conhece o
+`Diagnostico` próprio, e quem traduz o tipo do editor para ele é o adaptador.
+O teste de uma camada obedece à regra de dependência dessa camada: um
+teste de `dominio` não importa `aplicacao` nem `vscode`. A exceção são os
+testes de `teste/integracao/`, que rodam dentro do editor.
+
+---
+
+## Configuração — Especificação Única, Organizada por Grupo
+
+A extensão tem muitas opções. Elas existem em **dois lugares que precisam
+concordar**: o manifesto (`package.json`, onde o editor lê nome, tipo,
+valor padrão e descrição) e o tipo TypeScript que o código consome. Dois
+textos descrevendo a mesma coisa só ficam iguais por disciplina — então a
+regra é a mesma de qualquer especificação única com implementação
+organizada: cada grupo de opções tem **um arquivo próprio no domínio**, um
+único tipo agrega todos, e um teste garante que o manifesto e os tipos
+declaram exatamente as mesmas chaves e os mesmos valores padrão (os tipos
+não existem em execução; `CONFIGURACAO_PADRAO` é o que dá ao teste algo para
+comparar).
+
+```text
+src/dominio/configuracao/
+├── ConfiguracaoDaExtensao.ts           # interface que agrega os grupos — único tipo de configuração que a aplicação consome
+├── CONFIGURACAO_PADRAO.ts              # valor padrão de toda opção — a representação em execução das chaves
+├── lerConfiguracaoDaExtensao.ts        # unknown → LeituraDaConfiguracao: configuração completa + erros das opções ignoradas
+├── LeituraDaConfiguracao.ts
+├── ValorComErros.ts
+├── aplicarPadraoNaFalha.ts             # opção inválida → valor padrão + o erro (ver qualidade/VALIDACAO.md)
+├── ehRegistro.ts                       # guarda de tipo: o valor bruto é um objeto
+├── mensagem/
+│   ├── ConfiguracaoDeMensagem.ts       # modelo, tamanho máximo, quebras de linha...
+│   ├── ehMargemValida.ts
+│   ├── lerMargem.ts
+│   └── lerConfiguracaoDeMensagem.ts
+├── exclusao/
+│   ├── ConfiguracaoDeExclusao.ts       # por fonte, por mensagem, por padrão de arquivo
+│   └── lerConfiguracaoDeExclusao.ts
+├── atraso/
+│   ├── ConfiguracaoDeAtraso.ts
+│   └── lerConfiguracaoDeAtraso.ts
+├── alinhamento/
+├── gutter/
+├── barra_de_status/
+└── code_lens/
+```
+
+Cada arquivo de grupo declara um único tipo (uma interface) — não viola a
+regra de "um tipo público por arquivo". A regra que importa aqui é outra:
+**um assunto por pasta**, nunca todas as opções de todos os recursos num
+único arquivo monolítico — o motivo de mudar (acrescentar uma opção da
+barra de status) nunca é o mesmo motivo de mudar opções de exclusão.
+
+Qualquer opção nova é acrescentada ao grupo correspondente **e** ao
+manifesto na mesma mudança, com valor padrão idêntico, e o teste de
+coerência (ver [`qualidade/TESTES.md`](../qualidade/TESTES.md)) falha se
+uma das duas pontas for esquecida.
+
+`ConfiguracaoDaExtensao` é o único tipo que a aplicação consome — nenhum
+caso de uso lê `workspace.getConfiguration` (isso é do adaptador
+`LeitorDeConfiguracaoDoEditor`), da mesma forma que nenhum consumidor de uma
+API deveria conhecer o formato bruto por baixo da função de leitura. O que o
+usuário escreve em `settings.json` entra como `unknown` e é validado uma
+única vez (ver [`qualidade/VALIDACAO.md`](../qualidade/VALIDACAO.md)).
+
+---
+
+## Onde Vivem Testes, Fakes e Fixtures
+
+Todo teste vive em `teste/`, na raiz do projeto, **ao lado de `src/` — nunca
+dentro dela**. Isso vale para teste unitário, fake, fixture e teste de
+integração.
+
+```text
+teste/
+├── unitario/                            # espelha a árvore de src/ — um arquivo de teste por arquivo testado
+│   ├── dominio/
+│   │   └── alinhamento/
+│   │       └── calcularColunaVisual.teste.ts
+│   ├── aplicacao/
+│   │   └── atualizacao_decoracoes/
+│   │       └── AtualizarDecoracoes.teste.ts
+│   └── adaptadores/
+├── fakes/                               # implementações de porta usadas APENAS em teste — mesmos subpacotes de portas/
+│   ├── diagnosticos/
+│   │   └── FonteDeDiagnosticosFake.ts   #   devolve diagnósticos de um mapa em memória, sem editor
+│   ├── configuracao/
+│   │   └── RepositorioDeConfiguracaoFake.ts # implementa leitor e escritor com um objeto em memória
+│   └── decoracao/
+│       └── DesenhistaDeDecoracoesFake.ts    # registra o que foi pedido para desenhar
+├── fixtures/                            # construtores de dado de teste
+│   └── diagnostico/
+│       └── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
+├── desempenho/                          # benchmarks sob demanda com entradas sintéticas grandes — não são gate de merge
+└── integracao/                          # rodam dentro do editor real, contra a API de verdade
+    ├── executar.ts                      #   inicia o editor na versão pedida (`1.142.0`, `stable`) e carrega a suíte
+    ├── extensao_minima/                 #   extensão vazia, só para o editor carregar o executor
+    ├── suite/
+    │   ├── indice.ts                    #   entrada chamada pelo editor (`run`): monta o executor de testes
+    │   └── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
+    ├── suporte/                         #   funções auxiliares dos cenários, uma por arquivo
+    └── espaco_de_trabalho/              #   arquivos de exemplo (texto, emoji, notebook)
+```
+
+- **Teste unitário**: o caminho em `teste/unitario/` espelha o de `src/`, e o
+  nome é o do arquivo testado com o sufixo `.teste.ts`
+  (`src/dominio/alinhamento/calcularColunaVisual.ts` ↔
+  `teste/unitario/dominio/alinhamento/calcularColunaVisual.teste.ts`). O
+  teste de um arquivo se localiza sem procurar.
+- **Fake de porta**: em `teste/fakes/{assunto}/`, com os mesmos subpacotes de
+  `src/aplicacao/portas/`. Nunca usado em código de produção.
+- **Construtor de dado de teste**: em `teste/fixtures/{assunto}/`.
+- **Benchmark de desempenho**: em `teste/desempenho/`, executado sob demanda
+  (ver [`qualidade/PERFORMANCE.md`](../qualidade/PERFORMANCE.md)).
+- **Teste de integração**: em `teste/integracao/`. Sobe uma instância real do
+  editor com a extensão carregada e é a única parte de `teste/` que importa
+  `vscode`.
+
+**Por que fora de `src/`:**
+
+1. **Empacotamento sem exceção a manter.** Tudo em `src/` é código de
+   produção — o `tsconfig` de build inclui `src/**` e nada mais. Teste, fake e
+   fixture nunca são alcançados, sem lista de exclusão para ficar
+   desatualizada.
+2. **Direção única de dependência.** `teste/` importa de `src/`; `src/` nunca
+   importa de `teste/`. A regra é mecânica (zona de `import/no-restricted-paths`
+   acima), e como os testes não moram dentro das camadas, não há como um
+   fake ser importado por engano pela composição real.
+3. **Integração é um programa à parte.** Esses testes iniciam o editor,
+   carregam a extensão e abrem documentos — não são compilados junto do
+   código de produção.
+
+Os runners, a configuração de cobertura e o que cada nível testa estão em
+[`qualidade/TESTES.md`](../qualidade/TESTES.md).
+
+---
+
+## Princípios de Organização
+
+A árvore de diretórios das seções acima define *onde* cada camada mora.
+Esta seção define, dentro de cada pasta, *como* um arquivo deve ser
+organizado — porque a disciplina de "um tipo por arquivo" só tem valor se
+for seguida sem exceção silenciosa.
+
+### 1. Responsabilidade Única por Arquivo, Levada ao Extremo
+
+**Regra absoluta**: nome do arquivo = nome do item público (ver
+[`NOMENCLATURA.md`](../codigo/NOMENCLATURA.md)). Um arquivo tem uma e
+unicamente uma razão para mudar — não um "objetivo final comum", uma razão
+específica. Dois itens que mudam por motivos diferentes nunca compartilham
+arquivo, mesmo que um exista só "para servir" o outro.
+
+```text
+CORRETO
+Severidade.ts             -> type Severidade
+Diagnostico.ts            -> interface Diagnostico
+
+ERRADO
+Tipos.ts                  -> type Severidade
+                              interface Diagnostico   (PROIBIDO — motivo de mudança diferente)
+```
+
+**"Não é exportado/é auxiliar, fica no mesmo arquivo" está proibido como
+justificativa de coabitação.** Um tipo não exportado não é licença para
+empilhar um segundo tipo com identidade e campos próprios no mesmo arquivo
+— cada um já é uma razão de mudança distinta, mesmo pequeno, mesmo sem reuso
+aparente.
+
+```typescript
+// ERRADO — tipo auxiliar empilhado no mesmo arquivo "porque não é exportado"
+// src/dominio/diagnostico/agruparDiagnosticosPorLinha.ts
+interface EstadoDoAgrupamento { // segunda razão de mudar, escondida como "auxiliar"
+	readonly linhasVistas: number;
+	readonly concluido: boolean;
+}
+
+export function agruparDiagnosticosPorLinha(/* ... */): GrupoPorLinha { /* ... */ }
+```
+
+```typescript
+// CORRETO — extraído para arquivo próprio
+// src/dominio/diagnostico/EstadoDoAgrupamento.ts
+/** @internal */
+export interface EstadoDoAgrupamento {
+	readonly linhasVistas: number;
+	readonly concluido: boolean;
+}
+
+// src/dominio/diagnostico/agruparDiagnosticosPorLinha.ts
+// consome EstadoDoAgrupamento.ts, não o declara
+export function agruparDiagnosticosPorLinha(/* ... */): GrupoPorLinha { /* ... */ }
+```
+
+**Viés padrão: extrair para arquivo próprio.** Na dúvida entre deixar um
+tipo junto de outro "porque não é exportado" e extraí-lo, a escolha correta
+na maioria dos casos é extraí-lo — marcado `@internal` quando não deve fazer
+parte da superfície pública — mesmo sem um segundo consumidor visível no
+momento da criação. Exceções genuínas: uma função anônima usada inline e
+descartada (ex.: o comparador passado a `.sort((a, b) => ...)`) e um tipo
+literal anônimo na assinatura que só agrupa argumentos, sem nome próprio e
+sem reuso — não um tipo com identidade e campos próprios.
+
+### 2. Anti-Padrão Crítico: Misturar Responsabilidades
+
+**Nunca** defina tipos de domínio, casos de uso ou validadores dentro de
+arquivos de adaptador, de composição ou do ponto de entrada (`extensao.ts`).
+
+```typescript
+// ERRADO — tipo de domínio e caso de uso definidos dentro do ponto de entrada
+// src/extensao.ts
+interface ConfiguracaoDaSessao { /* ... */ }                  // isso é domínio, não composição
+function iniciarAtualizacao(cfg: ConfiguracaoDaSessao) { /* ... */ } // isso é aplicação
+
+export function activate(contexto: ExtensionContext): void { /* ... */ }
+```
+
+```typescript
+// CORRETO — cada responsabilidade em sua camada
+// src/dominio/configuracao/ConfiguracaoDaExtensao.ts
+// src/aplicacao/atualizacao_decoracoes/AtualizarDecoracoes.ts
+// src/extensao.ts — apenas ativa: chama a composição e registra os recursos em `contexto.subscriptions`
+```
+
+A mesma regra vale para os registros de **comandos** e de **observadores de
+evento**: cada um é um arquivo em `adaptadores/vscode/comandos/` ou
+`adaptadores/vscode/eventos/`, que apenas conecta o evento ao caso de uso da
+aplicação — nunca implementa ele mesmo a filtragem de diagnósticos ou o
+cálculo de alinhamento.
+
+**Classe fina, lógica em função própria.** "Servir a um objetivo final
+comum" (ex.: "todo esse conjunto de funções gerencia a barra de status") **não
+é critério suficiente** para manter várias operações no mesmo arquivo, mesmo
+quando nenhuma delas reimplementa lógica de domínio. Um arquivo com múltiplas
+operações — ainda que coesas em torno de um mesmo propósito — é mais difícil
+de cobrir com teste unitário isolado, mais difícil de manter a longo prazo, e
+abre precedente para crescer sob o pretexto "serve à mesma causa" até se
+tornar um arquivo de centenas de linhas onde boa parte do conteúdo não
+deveria estar ali. Essa é a origem estrutural da dificuldade de manutenção
+na maioria dos projetos legados — não o que o programa faz, mas a
+desorganização acumulada.
+
+TypeScript não tem métodos de extensão, então a regra se aplica assim: uma
+classe existe para **guardar estado e recursos com dono conhecido**; o
+método público é fino — lê ou atualiza esse estado e **delega** a lógica a
+uma função em arquivo próprio, nomeada pela operação, que recebe o estado
+como parâmetro. O que a linguagem exige que seja membro (o construtor,
+`dispose()`) fica na classe.
+
+```typescript
+// src/adaptadores/vscode/barra_de_status/atualizarTextoDaBarraDeStatus.ts
+export function atualizarTextoDaBarraDeStatus(item: StatusBarItem, mensagem: string | undefined): void { /* ... */ }
+
+// src/adaptadores/vscode/barra_de_status/BarraDeStatusDeMensagem.ts
+export class BarraDeStatusDeMensagem implements Disposable {
+	constructor(private readonly item: StatusBarItem) {}
+
+	atualizar(mensagem: string | undefined): void {
+		atualizarTextoDaBarraDeStatus(this.item, mensagem);
+	}
+
+	dispose(): void {
+		this.item.dispose();
+	}
+}
+```
+
+Mesmo um auxiliar usado por uma única função, sem nenhum outro consumidor
+vislumbrado, vai para seu próprio arquivo (nomeado pelo auxiliar) em vez de
+ficar não exportado dentro do arquivo que o chama — um teste contra esse
+nome de arquivo cobre exatamente aquela unidade, e qualquer erro relatado
+contra esse nome de função aponta direto para o arquivo certo, sem a camada
+extra de "onde dentro de qual arquivo maior isso está escondido".
+
+### 3. Anti-Padrão: Tipo Declarado Dentro do Corpo de uma Função
+
+Um tipo com identidade e campos próprios (`interface`, `type`, `class`)
+**nunca** é declarado dentro do corpo de uma função/método, mesmo como
+"resultado interno" de um único caso de uso — é a mesma violação do item 1,
+só escondida um nível mais profundo.
+
+```typescript
+// ERRADO — tipo com identidade própria declarado dentro da função
+function agrupar(diagnosticos: readonly Diagnostico[]): GrupoPorLinha {
+	interface Parcial { readonly linha: Linha; readonly itens: Diagnostico[] } // tipo solto dentro da função = proibido
+	// ...
+}
+```
+
+```typescript
+// CORRETO — tipo em arquivo próprio
+// src/dominio/diagnostico/Parcial.ts
+/** @internal */
+export interface Parcial { readonly linha: Linha; readonly itens: readonly Diagnostico[] }
+
+// agrupar consome Parcial.ts, não o declara
+```
+
+O equivalente permitido é uma função anônima usada inline e descartada
+imediatamente — ex.: o comparador passado a `.sort((a, b) => ...)`.
+
+### 4. Profundidade Hierárquica É Preferível à Pasta Plana
+
+O critério para criar uma subpasta não é quantidade de arquivos — é
+**homogeneidade semântica**. Uma pasta só deve crescer uma subpasta nova
+quando os arquivos que entrariam ali deixarem de compartilhar o mesmo
+motivo de existir com os arquivos já presentes, não porque a pasta "está
+grande". A configuração (seção acima) é o exemplo mais concreto disso no
+projeto: uma pasta por grupo de opções, não porque há "muitos arquivos",
+mas porque uma mudança nas opções de exclusão nunca tem o mesmo motivo que
+uma mudança nas opções da barra de status.
+
+```text
+// ERRADO — responsabilidades distintas misturadas na raiz da pasta
+dominio/mensagem/
+├── montarMensagemInline.ts
+├── truncarMensagem.ts
+└── criarCorDoTema.ts          ← responsabilidade de adaptador, não de mensagem
+
+// CORRETO — hierarquia semântica clara
+dominio/mensagem/
+├── montarMensagemInline.ts
+└── truncarMensagem.ts
+// criarCorDoTema pertence a adaptadores/vscode/decoracao/tema/, nem deveria estar no domínio
+```
+
+### 5. Cada Item em Seu Lugar
+
+```text
+1 Arquivo = 1 Responsabilidade = 1 Item Público (um tipo, uma função ou uma constante de dado)
+
+Tipo ou função de domínio         -> src/dominio/{assunto}/
+Grupo de opções de configuração   -> src/dominio/configuracao/{grupo}/
+Erro de domínio                   -> src/dominio/erro/
+Caso de uso                       -> src/aplicacao/{fluxo}/
+Porta (interface)                 -> src/aplicacao/portas/{assunto}/
+Implementação de porta            -> src/adaptadores/{tecnologia ou assunto}/
+Fábrica de composição             -> src/composicao/
+Ponto de entrada                  -> src/extensao.ts
+Teste unitário                    -> teste/unitario/{camada}/..., espelhando src/, sufixo .teste.ts
+Fake de porta (só teste)          -> teste/fakes/{assunto}/
+Construtor de dado de teste       -> teste/fixtures/{assunto}/
+Teste de integração               -> teste/integracao/
+Recurso estático distribuído      -> img/
+Documentação de padronização      -> docs/padronizacao/
+```
+
+---
+
+## Documentação
+
+```text
+docs/
+├── PADRONIZACAO_INDEX.md
+└── padronizacao/
+    ├── fundamentos/      # ESTRUTURA (este documento)
+    ├── codigo/           # NOMENCLATURA, VALORES, CONDICIONAIS, DOCUMENTACAO, TYPESCRIPT
+    ├── runtime/          # COMMITS, OBSERVABILIDADE, CONCORRENCIA, VSCODE
+    └── qualidade/        # TESTES, ERROS, VALIDACAO, SEGURANCA, PERFORMANCE, BUILD, CICD
+```
+
+Cada documento vive exatamente em uma dessas pastas, sem duplicação de
+conteúdo: quando dois documentos tocam o mesmo assunto, um detalha a regra e o
+outro aponta para ele. Não há registro separado de decisões: a escolha e o
+motivo ficam **no documento que detém o assunto**, e a mudança dela é um PR que
+altera esse documento.
+
+Fora de `docs/`, cada camada de `src/` tem o seu `README.md`, e cada pasta de
+assunto de `dominio` e `aplicacao` também. Ele é **vivo**: nasce com a pasta
+e muda no mesmo PR que muda o contrato dela, e o verificador `docs` falha se
+faltar (ver [`DOCUMENTACAO.md`](../codigo/DOCUMENTACAO.md#doc-de-pasta-readmemd)).
+Não há `index.ts` nem `@packageDocumentation`: o README cumpre o papel de doc
+de módulo sem criar barril.
+
+---
+
+**Próximo:** [Nomenclatura e Convenções →](../codigo/NOMENCLATURA.md)
