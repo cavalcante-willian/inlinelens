@@ -58,7 +58,7 @@ function esperar(atrasoEmMs: number): Promise<void>
 O editor numera linhas a partir de **zero**; a pessoa que lê o texto
 espera ver a primeira linha como **um**. Os dois números convivem no código
 e a confusão entre eles é o erro de unidade mais provável do projeto: a
-variável do modelo de mensagem `$lineStart` mostra o número da linha, e
+variáveis do modelo de mensagem `$linhaInicial` e `$linhaFinal` mostram o número da linha, e
 alguém, em algum momento, soma ou esquece de somar `1`.
 
 Regra: **todo valor de linha dentro do código é base zero**. A conversão

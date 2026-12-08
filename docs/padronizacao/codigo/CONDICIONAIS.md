@@ -377,15 +377,13 @@ export type Resultado<T, E> =
 	| { readonly tipo: 'falha'; readonly erro: E };
 
 // CORRETO — erro faz parte do tipo de retorno; o compilador força a decisão no consumo
+// `tentar` é o único `try/catch` do domínio: converte o erro esperado em falha tipada e relança qualquer outro
 function compilarExpressaoDeExclusao(texto: string): Resultado<RegExp, ErroDeConfiguracao> {
-	try {
-		return { tipo: 'sucesso', valor: new RegExp(texto, 'iu') };
-	} catch (erro: unknown) {
-		if (erro instanceof SyntaxError) {
-			return { tipo: 'falha', erro: { tipo: 'expressaoRegularInvalida', origem: texto } };
-		}
-		throw erro; // não é o erro esperado desta chamada: não engolir
-	}
+	return tentar(
+		() => new RegExp(texto, 'iu'),
+		SyntaxError,
+		() => ({ tipo: 'expressaoRegularInvalida', origem: texto }),
+	);
 }
 
 // CORRETO — propagação explícita, conversão de erro no ponto de cruzamento
@@ -431,13 +429,13 @@ também [`qualidade/ERROS.md`](../qualidade/ERROS.md)).
 
 ```typescript
 // CORRETO — guards no topo, fluxo principal sem aninhamento
-function montarMensagemInline(diagnosticos: readonly Diagnostico[], modelo: string): string | undefined {
+function montarMensagemDaLinha(diagnosticos: readonly Diagnostico[], modelo: string): string | undefined {
 	const [primeiro] = diagnosticos;
 	if (primeiro === undefined) return undefined;
 	if (modelo === '') return primeiro.mensagem;
 
 	// fluxo principal: sem aninhamento, sem distração
-	return aplicarModelo(modelo, primeiro, diagnosticos.length);
+	return aplicarModelo(modelo, construirValoresDoModelo(primeiro, diagnosticos.length));
 }
 ```
 

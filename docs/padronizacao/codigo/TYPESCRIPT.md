@@ -31,6 +31,7 @@ o formato dos dados e onde um tipo errado só aparece em execução.
 | Valor pode estar ausente como estado legítimo | `T \| undefined` |
 | Preciso converter/encadear sobre um valor ausente | `?.`/`??` — nunca `!` |
 | Quero abortar porque um estado é comprovadamente impossível | `garantirExaustivo()`/`garantirPresente()` com mensagem, só sobre invariante interna, nunca sobre entrada externa |
+| Chamar uma API que lança (o construtor de `RegExp`) e converter só o erro esperado | `tentar(operacao, TipoDoErro, converter)`: o único `try/catch` do domínio, que relança qualquer outro erro |
 | Dado vindo da configuração do usuário ou da API do VS Code sem tipo garantido | `unknown`, estreitado e convertido na borda — nunca `any`, nunca `as` |
 | Porta abstraída para teste | `interface` em `aplicacao/portas/` |
 | Implementação concreta de porta | `class` em `adaptadores/` |
@@ -245,7 +246,8 @@ const editorAtivo = garantirPresente(sessao.editorAtivo, 'sessão ativa sempre t
 
 `garantirPresente(valor, mensagem)` (arquivo próprio) lança um `Error` com a
 mensagem dada quando o valor é `undefined` — só para invariante interna,
-nunca para entrada externa.
+nunca para entrada externa. Lançar numa posição de **expressão** (o ramo de um
+ternário) usa `relancarErro(erro): never`, e não um `if` seguido de `throw`.
 
 ---
 

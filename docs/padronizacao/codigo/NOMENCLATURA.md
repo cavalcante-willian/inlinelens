@@ -51,7 +51,7 @@ pasta, comando ou opção de configuração novo.
   `Enum`, `_` para "privado" (usa-se o modificador `private`) ou notação húngara.
 - **Plural para coleção, singular para elemento.** `diagnosticos` é a lista, `diagnostico` é um item.
 - **Nome de arquivo = nome do item público** (ver [`fundamentos/ESTRUTURA.md`](../fundamentos/ESTRUTURA.md)). Não há
-  `index.ts`: a documentação de uma pasta é o `README.md` dela (ver [`DOCUMENTACAO.md`](DOCUMENTACAO.md)).
+  `index.ts`: a documentação de uma camada é o `README.md` dela (ver [`DOCUMENTACAO.md`](DOCUMENTACAO.md)).
 - **Unidade no nome quando o tipo não a carrega** — `atrasoEmMs`, `larguraEmPx`; ver [`VALORES.md`](VALORES.md).
 
 ---
@@ -98,8 +98,12 @@ traduzidos**:
 |---|---|---|
 | Domínio — cálculo puro | `calcular`, `medir` | `calcularColunaVisual` |
 | Domínio — transformação | `converter`, `normalizar`, `mapear` | `converterSeveridade`, `normalizarDocumento` |
-| Domínio — seleção e organização | `filtrar`, `selecionar`, `agrupar`, `ordenar` | `agruparDiagnosticosPorLinha` |
-| Domínio — formatação | `montar`, `formatar` | `montarMensagemInline` |
+| Domínio — seleção e organização | `filtrar`, `selecionar`, `agrupar`, `ordenar`, `achar` | `agruparDiagnosticosPorLinha`, `acharPrimeiraTransmutacaoQueCasa` |
+| Domínio — comparação e casamento | `comparar`, `casar` | `compararPorGravidade`, `casarAlvoDaTransmutacao` |
+| Domínio — criação de valor | `criar`, `construir` | `criarExclusaoPorFonte`, `construirValoresDoModelo` |
+| Domínio — texto | `aplicar`, `substituir`, `remover`, `truncar` | `aplicarModelo`, `substituirVariaveis`, `removerVariaveisAusentes`, `truncarMensagem` |
+| Domínio — fronteira com API que lança | `tentar`, `compilar`, `relancar` | `tentar`, `compilarExpressaoDeExclusao`, `relancarErro` |
+| Domínio — formatação e montagem | `montar`, `formatar` | `montarMensagemInline`, `montarRegrasDeExclusao` |
 | Domínio — decisão | `decidir`, `corresponder` | `decidirSeExclui`, `corresponderARegra` |
 | Domínio — leitura de dado externo | `ler` (devolve `Resultado`; ver [`qualidade/VALIDACAO.md`](../qualidade/VALIDACAO.md)) | `lerMargem` |
 | Aplicação — caso de uso | verbo no infinitivo + objeto, no nome do tipo | `AtualizarDecoracoes`, `SelecionarRegrasAtivas` |
