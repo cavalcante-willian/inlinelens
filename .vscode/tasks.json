@@ -1,0 +1,62 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Observar (empacotamento em desenvolvimento)",
+			"type": "npm",
+			"script": "observar",
+			"isBackground": true,
+			"problemMatcher": "$ts-webpack-watch",
+			"group": "build"
+		},
+		{
+			"label": "Compilar testes de integração",
+			"type": "shell",
+			"command": "pnpm exec tsc -p teste/integracao/tsconfig.json",
+			"problemMatcher": "$tsc",
+			"group": "build"
+		},
+		{
+			"label": "Verificar tipos",
+			"type": "npm",
+			"script": "compilar",
+			"problemMatcher": "$tsc",
+			"group": "test"
+		},
+		{
+			"label": "Lint",
+			"type": "npm",
+			"script": "lint",
+			"problemMatcher": "$eslint-stylish",
+			"group": "test"
+		},
+		{
+			"label": "Verificar formato",
+			"type": "npm",
+			"script": "verificar:formato",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Formatar o projeto",
+			"type": "npm",
+			"script": "formatar",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Testes unitários",
+			"type": "npm",
+			"script": "testar",
+			"problemMatcher": [],
+			"group": { "kind": "test", "isDefault": true }
+		},
+		{
+			"label": "Testes unitários com cobertura",
+			"type": "npm",
+			"script": "testar:cobertura",
+			"problemMatcher": [],
+			"group": "test"
+		}
+	]
+}

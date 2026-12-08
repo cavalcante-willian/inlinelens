@@ -1,0 +1,48 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Executar extensão",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+			"outFiles": ["${workspaceFolder}/dist/node/**/*.js"],
+			"preLaunchTask": "Observar (empacotamento em desenvolvimento)"
+		},
+		{
+			"name": "Executar extensão (versão web)",
+			"type": "extensionHost",
+			"request": "launch",
+			"args": ["--extensionDevelopmentPath=${workspaceFolder}", "--extensionDevelopmentKind=web"],
+			"outFiles": ["${workspaceFolder}/dist/web/**/*.js"],
+			"preLaunchTask": "Observar (empacotamento em desenvolvimento)"
+		},
+		{
+			"name": "Testes de integração (versão do editor à escolha)",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/saida_teste/integracao/executar.js",
+			"args": ["${input:versaoDoEditor}"],
+			"console": "integratedTerminal",
+			"preLaunchTask": "Compilar testes de integração"
+		},
+		{
+			"name": "Testes unitários (arquivo aberto)",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+			"args": ["run", "${relativeFile}"],
+			"console": "integratedTerminal",
+			"autoAttachChildProcesses": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		}
+	],
+	"inputs": [
+		{
+			"id": "versaoDoEditor",
+			"type": "promptString",
+			"description": "Versão do editor para os testes de integração (ex.: 1.142.0, ou stable)",
+			"default": "stable"
+		}
+	]
+}

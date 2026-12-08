@@ -1,0 +1,12 @@
+{
+	"recommendations": [
+		"dbaeumer.vscode-eslint",
+		"esbenp.prettier-vscode",
+		"editorconfig.editorconfig",
+		"davidanson.vscode-markdownlint",
+		"vitest.explorer",
+		"amodio.tsl-problem-matcher",
+		"redhat.vscode-yaml",
+		"github.vscode-github-actions"
+	]
+}

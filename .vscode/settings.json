@@ -1,0 +1,65 @@
+{
+	"npm.packageManager": "pnpm",
+	// ── Formatação ─────────────────────────────────────────────────────────
+	// Fonte única de estilo: .editorconfig (indentação, fim de linha) + .prettierrc.json.
+	// O Prettier lê o .editorconfig; nada de estilo é duplicado aqui.
+	"editor.defaultFormatter": "esbenp.prettier-vscode",
+	"editor.formatOnSave": true,
+	"editor.codeActionsOnSave": {
+		"source.fixAll.eslint": "explicit"
+	},
+	"editor.rulers": [120],
+	"files.eol": "\n",
+	"files.insertFinalNewline": true,
+	"files.trimTrailingWhitespace": true,
+	// Markdown segue o markdownlint (tabelas, HTML do índice), não o Prettier.
+	"[markdown]": {
+		"editor.formatOnSave": false,
+		"files.trimTrailingWhitespace": false
+	},
+
+	// ── TypeScript ─────────────────────────────────────────────────────────
+	// Usa o compilador do projeto (a série que o typescript-eslint aceita), nunca o embutido no editor.
+	"typescript.tsdk": "node_modules/typescript/lib",
+	"typescript.enablePromptUseWorkspaceTsdk": true,
+	"typescript.preferences.importModuleSpecifier": "non-relative",
+	"typescript.preferences.quoteStyle": "single",
+	"typescript.updateImportsOnFileMove.enabled": "always",
+
+	// ── ESLint ─────────────────────────────────────────────────────────────
+	"eslint.useFlatConfig": true,
+	"eslint.validate": ["javascript", "typescript"],
+
+	// ── Git: o fluxo é sempre por branch, nunca direto na main ─────────────
+	// Mesmo vocabulário de tipos dos commits (docs/padronizacao/runtime/COMMITS.md).
+	"git.branchProtection": ["main"],
+	"git.branchProtectionPrompt": "alwaysCommitToNewBranch",
+	"git.branchValidationRegex": "^(main|(feat|fix|docs|style|refactor|perf|test|build|ci|chore)/[a-z0-9][a-z0-9-]*)$",
+
+	// ── Ruído fora da vista e da busca ─────────────────────────────────────
+	"files.exclude": {
+		"**/.DS_Store": true
+	},
+	"search.exclude": {
+		"**/node_modules": true,
+		"dist": true,
+		"saida_teste": true,
+		"coverage": true,
+		"documentacao_gerada": true,
+		"artefatos": true,
+		".vscode-test": true,
+		".old": true,
+		"pnpm-lock.yaml": true
+	},
+	"files.watcherExclude": {
+		"**/node_modules/**": true,
+		"dist/**": true,
+		"saida_teste/**": true,
+		"coverage/**": true,
+		".vscode-test/**": true,
+		".old/**": true
+	},
+	"[rust]": {
+		"editor.defaultFormatter": "rust-lang.rust-analyzer"
+	}
+}
