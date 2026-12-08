@@ -1,0 +1,23 @@
+# Saídas geradas
+dist/
+saida_teste/
+coverage/
+documentacao_gerada/
+artefatos/
+.vscode-test/
+*.vsix
+
+# Gerados pelo pnpm ou de terceiros
+node_modules/
+pnpm-lock.yaml
+LICENSE
+
+# Markdown segue as regras do markdownlint, não do Prettier (tabelas, HTML do índice)
+*.md
+
+# Dados de exemplo dos testes de integração: o conteúdo exato é parte do cenário
+teste/integracao/espaco_de_trabalho/
+
+# Referência local e ferramentaria local, fora do controle de versão
+.old/
+tools/hooks/target/

@@ -1,0 +1,46 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+tab_width = 4
+
+[*.{ts,mts,cts,js,mjs,cjs}]
+max_line_length = 120
+
+[*.{json,jsonc}]
+indent_style = tab
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Sem indent_size/indent_style: listas numeradas em Markdown alinham a
+# continuação ao marcador do item ("1. " = 3 espaços, "10. " = 4), não a um
+# tamanho fixo. A prosa segue docs/padronizacao/codigo/DOCUMENTACAO.md.
+# Sem max_line_length: o limite de 120 colunas do Markdown é do markdownlint (MD013), que
+# dispensa as tabelas; o editorconfig-checker não distingue tabela de prosa.
+indent_style = unset
+trim_trailing_whitespace = false
+
+# Ferramentaria local (tools/): o rustfmt e o shell usam espaços; o resto do projeto usa tabulação.
+[*.{rs,toml}]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.sh]
+indent_style = space
+indent_size = 4
+
+[tools/bin/*]
+indent_style = space
+indent_size = 4
+
+[{Dockerfile,Dockerfile.*}]
+indent_style = space
+indent_size = 2

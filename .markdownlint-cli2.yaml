@@ -1,0 +1,60 @@
+# Configuração do markdownlint-cli2 para a documentação do InlineLens.
+#
+# Diretórios gerados ou de terceiros ficam fora de qualquer verificação.
+# .old/** é material de consulta local, nunca editado e já coberto pelo ignore
+# do git.
+ignores:
+  - "**/node_modules/**"
+  - "dist/**"
+  - "saida_teste/**"
+  - "coverage/**"
+  - "documentacao_gerada/**"
+  - ".vscode-test/**"
+  - ".old/**"
+#
+# Regras desabilitadas (justificativa):
+# - MD009 (trailing-spaces): a convenção de 2 espaços no fim da linha força
+#   quebra de linha dentro de um parágrafo, sem abrir um novo parágrafo.
+# - MD010 (hard tabs): só nos blocos de código, onde os exemplos usam tabs (estilo do projeto,
+#   ver .editorconfig); no texto corrido a regra continua valendo.
+# - MD013 NÃO está desligada: o limite é de 120 colunas (leitura em tela pequena), igual ao
+#   `printWidth` do Prettier. Valem a prosa, os títulos e os blocos de código; ficam de fora as
+#   tabelas (Markdown não quebra linha dentro de célula) e a linha sem espaço (URL longa).
+# - MD022 / MD032 (linhas em branco ao redor de headings e listas): estilo
+#   compacto proposital em tabelas e blocos curtos.
+# - MD024 (headings duplicados): vários documentos repetem subtítulos iguais
+#   ("Por Quê", "Alternativas Consideradas") em seções diferentes.
+# - MD025 (múltiplos H1) e MD041 (primeira linha H1): o índice abre com
+#   <div align="center"> antes do H1 para centralizar título e badges.
+# - MD026 (pontuação final em heading): árvores de decisão usam perguntas.
+# - MD029 (prefixo de lista ordenada): listas continuam a numeração após blocos.
+# - MD033 (HTML inline): o índice e os ADRs usam <div>, <details> e badges.
+# - MD036 (ênfase como heading): subtítulos em negrito sob o título principal.
+# - MD038 (espaço em code span): placeholders destacados dentro de comandos.
+# - MD056 / MD060 (tabelas): colunas variáveis por linha e conteúdo longo
+#   tornam o alinhamento estrito de pipes inviável e cosmético.
+#
+config:
+  default: true
+  MD009: false
+  MD010:
+    code_blocks: false
+  MD013:
+    line_length: 120
+    heading_line_length: 120
+    code_block_line_length: 120
+    tables: false
+    strict: false
+    stern: false
+  MD022: false
+  MD024: false
+  MD025: false
+  MD026: false
+  MD029: false
+  MD032: false
+  MD033: false
+  MD036: false
+  MD038: false
+  MD041: false
+  MD056: false
+  MD060: false

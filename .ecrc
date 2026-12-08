@@ -1,0 +1,19 @@
+{
+	"Disable": {
+		"Indentation": true
+	},
+	"Exclude": [
+		"^pnpm-lock\\.yaml$",
+		"^LICENSE$",
+		"^node_modules/",
+		"^dist/",
+		"^saida_teste/",
+		"^coverage/",
+		"^documentacao_gerada/",
+		"^artefatos/",
+		"^\\.vscode-test/",
+		"^\\.old/",
+		"^tools/hooks/target/",
+		"^tools/hooks/Cargo\\.lock$"
+	]
+}
