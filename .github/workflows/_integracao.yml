@@ -1,0 +1,54 @@
+name: Testes de Integração
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  versoes:
+    name: Versões do editor
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    outputs:
+      matriz: ${{ steps.versoes.outputs.matriz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A mínima declarada em engines.vscode pega o uso de API que o mínimo não tem; a estável pega
+      # mudança de comportamento do editor (ver docs/padronizacao/qualidade/CICD.md).
+      - name: Ler a versão mínima do editor
+        id: versoes
+        run: |
+          set -euo pipefail
+          minima=$(node -p "require('./package.json').engines.vscode.replace(/^[^0-9]*/u, '')")
+          echo "matriz=[\"${minima}\",\"stable\"]" >> "$GITHUB_OUTPUT"
+
+  integracao:
+    name: Editor ${{ matrix.versao }}
+    needs: versoes
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: ${{ fromJSON(needs.versoes.outputs.matriz) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/preparar
+
+      # O editor baixado é reaproveitado entre execuções (runner persistente). Em Linux sem tela,
+      # o editor precisa de um servidor gráfico virtual.
+      - name: Executar os testes de integração
+        env:
+          VERSAO: ${{ matrix.versao }}
+        run: |
+          set -euo pipefail
+          export CACHE_DO_EDITOR="${HOME}/.cache/inlinelens/editor"
+          if [[ -z "${DISPLAY:-}" ]]; then
+            xvfb-run --auto-servernum pnpm run testar:integracao "${VERSAO}"
+          else
+            pnpm run testar:integracao "${VERSAO}"
+          fi

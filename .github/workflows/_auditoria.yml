@@ -1,0 +1,22 @@
+name: Auditoria de Dependências
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  auditoria:
+    name: Vulnerabilidades em dependências de produção
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/preparar
+
+      # Falha em severidade alta ou crítica. Só dependências de produção entram no pacote
+      # distribuído (ver docs/padronizacao/qualidade/SEGURANCA.md).
+      - name: Auditar
+        run: pnpm audit --prod --audit-level high

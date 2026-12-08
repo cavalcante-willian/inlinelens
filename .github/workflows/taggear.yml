@@ -1,0 +1,172 @@
+name: Taggear Versão
+
+# Cria a tag v{versao}; a tag dispara release.yml, que publica. Como uma tag leva a uma publicação, o
+# fluxo é conservador, e NUNCA falha por causa de uma versão: qualquer situação que não cumpra as
+# condições abaixo é PULADA (com um aviso, quando é uma anomalia), e a main não fica vermelha.
+#
+# Automático (push na main que altera o package.json): só tagueia uma versão ESTÁVEL, X.Y.Z puro.
+#   - o repositório não é um fork;
+#   - existe uma versão anterior para comparar (push inicial e force-push não taggeiam);
+#   - a versão mudou, é X.Y.Z, é MAIOR que a anterior e que toda tag estável existente;
+#   - a tag ainda não existe.
+#   Pré-lançamento (X.Y.Z-beta, X.Y.Z-alpha...) e qualquer formato diferente de X.Y.Z são pulados.
+#
+# Manual (workflow_dispatch): só para pré-lançamento, sempre a partir da main, e a versão digitada
+# precisa ser exatamente a do package.json. Aqui o pedido é explícito, então um pedido que não pode
+# ser atendido falha, para quem o fez saber que nada aconteceu.
+#
+# O token do app (que pode escrever tags e disparar o release.yml) só é gerado depois dessa decisão.
+# Fonte única da versão: "version" em package.json (ver docs/padronizacao/qualidade/BUILD.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão de pré-lançamento a taggear, igual à do package.json (ex.: 0.2.0-beta.1)"
+        required: true
+        type: string
+
+permissions: read-all
+
+# Uma execução por vez: dois pedidos seguidos não disputam a criação da mesma tag.
+concurrency:
+  group: taggear
+  cancel-in-progress: false
+
+jobs:
+  taggear:
+    # Um fork não tem o app nem os segredos, e nunca deve criar tag. O disparo manual só vale na main.
+    if: ${{ !github.event.repository.fork && (github.event_name == 'push' || github.ref == 'refs/heads/main') }}
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    steps:
+      # Sem credencial gravada: o checkout só lê. A escrita da tag usa o token do app, depois da decisão.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decidir se há uma versão a taggear
+        id: versao
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+          VERSAO_INFORMADA: ${{ inputs.versao }}
+        run: |
+          set -euo pipefail
+
+          ESTAVEL='^[0-9]+\.[0-9]+\.[0-9]+$'
+          PRE_LANCAMENTO='^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*$'
+
+          pular() {
+            echo "$1"
+            echo "pular=true" >> "$GITHUB_OUTPUT"
+          }
+
+          # Pula, mas deixa o motivo visível na execução: é uma anomalia que merece olhar, sem falhar.
+          pular_com_aviso() {
+            echo "::warning title=Nenhuma tag criada::$1"
+            echo "pular=true" >> "$GITHUB_OUTPUT"
+          }
+
+          recusar() {
+            echo "::error title=Pedido recusado::$1" >&2
+            exit 1
+          }
+
+          VERSAO_ATUAL=$(node -p "require('./package.json').version")
+
+          # ---- Disparo manual: só pré-lançamento, e só com a versão digitada igual à do manifesto.
+          if [[ "${EVENTO}" == "workflow_dispatch" ]]; then
+            [[ "${VERSAO_INFORMADA}" == "${VERSAO_ATUAL}" ]] \
+              || recusar "A versão informada (${VERSAO_INFORMADA}) não é a do package.json (${VERSAO_ATUAL})."
+            [[ "${VERSAO_ATUAL}" =~ ${PRE_LANCAMENTO} ]] \
+              || recusar "O disparo manual é só para pré-lançamento (X.Y.Z-sufixo, como 0.2.0-beta.1); a versão estável sobe pelo fluxo automático."
+            if git rev-parse -q --verify "refs/tags/v${VERSAO_ATUAL}" > /dev/null; then
+              recusar "A tag v${VERSAO_ATUAL} já existe."
+            fi
+            echo "pular=false" >> "$GITHUB_OUTPUT"
+            echo "tag=v${VERSAO_ATUAL}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # ---- Automático: só versão estável, e só quando ela é nova e maior.
+          # Sem versão anterior (push inicial, ou um commit anterior que sumiu num force-push) não há
+          # como saber que a versão é nova.
+          VERSAO_ANTERIOR=""
+          if [[ -n "${ANTES}" && "${ANTES}" != "0000000000000000000000000000000000000000" ]]; then
+            VERSAO_ANTERIOR=$(git show "${ANTES}:package.json" 2>/dev/null | node -p "JSON.parse(require('node:fs').readFileSync(0, 'utf8')).version" || true)
+          fi
+
+          if [[ -z "${VERSAO_ANTERIOR}" ]]; then
+            pular "Sem versão anterior para comparar (versão atual: ${VERSAO_ATUAL}) — nada a taggear."
+            exit 0
+          fi
+
+          if [[ "${VERSAO_ATUAL}" == "${VERSAO_ANTERIOR}" ]]; then
+            pular "A versão ${VERSAO_ATUAL} não mudou neste push — nada a taggear."
+            exit 0
+          fi
+
+          # Pré-lançamento nunca ganha tag sozinho: a release dele é um pedido explícito (disparo manual).
+          if [[ "${VERSAO_ATUAL}" =~ ${PRE_LANCAMENTO} ]]; then
+            pular "A versão ${VERSAO_ATUAL} é um pré-lançamento: nenhuma tag automática. Para taggeá-la, use o disparo manual deste workflow."
+            exit 0
+          fi
+
+          if [[ ! "${VERSAO_ATUAL}" =~ ${ESTAVEL} ]]; then
+            pular_com_aviso "A versão '${VERSAO_ATUAL}' não está no formato X.Y.Z: nenhuma tag automática."
+            exit 0
+          fi
+
+          # A versão só sobe: um revert ou um valor menor nunca vira tag (e, por ela, publicação). Uma
+          # anterior de pré-lançamento (0.2.0-beta) pode virar a estável do mesmo núcleo (0.2.0).
+          NUCLEO_ANTERIOR="${VERSAO_ANTERIOR%%-*}"
+          MAIOR=$(printf '%s\n%s\n' "${NUCLEO_ANTERIOR}" "${VERSAO_ATUAL}" | sort -V | tail -n 1)
+          if [[ "${MAIOR}" != "${VERSAO_ATUAL}" ]]; then
+            pular_com_aviso "A versão desceu de ${VERSAO_ANTERIOR} para ${VERSAO_ATUAL}: nenhuma tag é criada."
+            exit 0
+          fi
+
+          if git rev-parse -q --verify "refs/tags/v${VERSAO_ATUAL}" > /dev/null; then
+            pular "A tag v${VERSAO_ATUAL} já existe — nada a taggear."
+            exit 0
+          fi
+
+          # Também maior que toda tag estável já existente, mesmo que a anterior do push fosse mais baixa.
+          MAIOR_TAG=$(git tag --list 'v[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)
+          if [[ -n "${MAIOR_TAG}" ]]; then
+            MAIOR=$(printf '%s\n%s\n' "${MAIOR_TAG}" "${VERSAO_ATUAL}" | sort -V | tail -n 1)
+            if [[ "${MAIOR}" != "${VERSAO_ATUAL}" ]]; then
+              pular_com_aviso "A versão ${VERSAO_ATUAL} é menor que a tag já existente v${MAIOR_TAG}: nenhuma tag é criada."
+              exit 0
+            fi
+          fi
+
+          echo "pular=false" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSAO_ATUAL}" >> "$GITHUB_OUTPUT"
+
+      - name: Gerar token do app
+        if: steps.versao.outputs.pular == 'false'
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Criar e publicar a tag
+        if: steps.versao.outputs.pular == 'false'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          TAG: ${{ steps.versao.outputs.tag }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "inlinelens-bot"
+          git config user.email "inlinelens-bot@users.noreply.github.com"
+          git tag -a "${TAG}" "${COMMIT}" -m "release: ${TAG}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${TAG}"

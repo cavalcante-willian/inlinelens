@@ -1,0 +1,52 @@
+name: Detectar Alterações
+
+on:
+  workflow_call:
+    outputs:
+      codigo:
+        description: "Código, testes ou configuração de build/lint/testes foram alterados"
+        value: ${{ jobs.detectar.outputs.codigo }}
+      md:
+        description: "Arquivos Markdown foram alterados"
+        value: ${{ jobs.detectar.outputs.md }}
+      workflows:
+        description: "Workflows ou configuração do GitHub foram alterados"
+        value: ${{ jobs.detectar.outputs.workflows }}
+
+permissions:
+  contents: read
+
+jobs:
+  detectar:
+    name: Filtrar Paths
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    outputs:
+      codigo: ${{ steps.filtro.outputs.codigo }}
+      md: ${{ steps.filtro.outputs.md }}
+      workflows: ${{ steps.filtro.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Avaliar filtros
+        id: filtro
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            codigo:
+              - 'src/**'
+              - 'teste/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'tsconfig*.json'
+              - 'eslint.config.mjs'
+              - 'vitest.config.mts'
+              - 'webpack.config.js'
+              - 'typedoc.json'
+              - '.prettierrc.json'
+              - '.prettierignore'
+              - '.nvmrc'
+            md:
+              - '**/*.md'
+            workflows:
+              - '.github/**'

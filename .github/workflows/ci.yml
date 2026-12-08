@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Preflight — detecta o que mudou no PR
+  # ---------------------------------------------------------------------------
+  detectar:
+    uses: ./.github/workflows/_detectar.yml
+
+  # ---------------------------------------------------------------------------
+  # Código — da verificação estática à integração (ver docs/padronizacao/qualidade/CICD.md)
+  # ---------------------------------------------------------------------------
+  qualidade:
+    needs: detectar
+    if: needs.detectar.outputs.codigo == 'true'
+    uses: ./.github/workflows/_qualidade.yml
+
+  testes:
+    needs: detectar
+    if: needs.detectar.outputs.codigo == 'true'
+    uses: ./.github/workflows/_testes.yml
+
+  auditoria:
+    needs: detectar
+    if: needs.detectar.outputs.codigo == 'true'
+    uses: ./.github/workflows/_auditoria.yml
+
+  empacotar:
+    needs: [detectar, qualidade]
+    if: needs.detectar.outputs.codigo == 'true'
+    uses: ./.github/workflows/_empacotar.yml
+
+  integracao:
+    needs: [detectar, qualidade]
+    if: needs.detectar.outputs.codigo == 'true'
+    uses: ./.github/workflows/_integracao.yml
+
+  # ---------------------------------------------------------------------------
+  # Verificações transversais
+  # ---------------------------------------------------------------------------
+  editorconfig:
+    needs: detectar
+    uses: ./.github/workflows/_editorconfig.yml
+
+  markdownlint:
+    needs: detectar
+    if: needs.detectar.outputs.md == 'true'
+    uses: ./.github/workflows/_markdownlint.yml
+
+  actionlint:
+    needs: detectar
+    if: needs.detectar.outputs.workflows == 'true'
+    uses: ./.github/workflows/_actionlint.yml
+
+  # ---------------------------------------------------------------------------
+  # Gate — único status check obrigatório na proteção de branch. Sempre roda;
+  # falha se qualquer job necessário não terminou em success/skipped. Skipped é
+  # aceito: o filtro de paths não detectou mudança relevante para aquela trilha.
+  # ---------------------------------------------------------------------------
+  sucesso:
+    name: CI
+    # `detectar` entra no needs: se ele falhar, as trilhas dependentes ficam skipped e o gate precisa
+    # ver. Trilha nova só precisa entrar no `needs:`, senão é criada e esquecida.
+    needs:
+      - detectar
+      - qualidade
+      - testes
+      - auditoria
+      - empacotar
+      - integracao
+      - editorconfig
+      - markdownlint
+      - actionlint
+    if: always()
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    steps:
+      - name: Conferir o resultado das trilhas
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for resultado in $RESULTADOS; do
+            [[ "$resultado" == "success" || "$resultado" == "skipped" ]] || { echo "trilha terminou em: $resultado"; exit 1; }
+          done
+
+  # ---------------------------------------------------------------------------
+  # Auto-aprovação — somente PR do mantenedor, depois do gate passar.
+  # ---------------------------------------------------------------------------
+  auto-aprovar:
+    needs: sucesso
+    if: |
+      always() &&
+      needs.sucesso.result == 'success' &&
+      github.event.pull_request.user.login == 'cavalcante-willian'
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      contents: write
+    steps:
+      - name: Gerar token do app
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Aprovar PR
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPOSITORIO: ${{ github.repository }}
+        run: |
+          gh pr review "${PR}" --repo "${REPOSITORIO}" --approve --body "CI passou. Aprovação automática."
+
+      - name: Mesclar PR
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPOSITORIO: ${{ github.repository }}
+        run: |
+          gh pr merge "${PR}" --repo "${REPOSITORIO}" --squash --delete-branch --admin

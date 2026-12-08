@@ -1,0 +1,185 @@
+name: Release
+
+# Disparado pela tag criada em taggear.yml. Repete o pipeline completo, confere a integração também
+# em Windows e macOS, gera o .vsix e o publica como release do GitHub. Versões anteriores nunca são
+# removidas: o editor serve a compatível com cada editor (ver docs/padronizacao/qualidade/CICD.md).
+#
+# Qualquer pessoa com escrita no repositório pode empurrar uma tag v<X.Y.Z>, e esta tag leva à
+# publicação. Por isso o preflight só deixa o pipeline seguir se a tag bate com a versão do manifesto
+# E aponta para um commit que está na main; do contrário, nada é publicado.
+#
+# Tag estável (vX.Y.Z): release do GitHub e publicação na loja de extensões.
+# Tag de pré-lançamento (vX.Y.Z-beta, -alpha...): só a release do GitHub, marcada como pré-lançamento
+# e com o .vsix para instalação manual; NUNCA vai para a loja. O taggear.yml só cria essa tag por
+# disparo manual.
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions: read-all
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Preflight — a tag precisa bater com a versão declarada no manifesto e apontar para a main
+  # ---------------------------------------------------------------------------
+  preflight:
+    name: Validar Versão
+    # Um fork não tem os segredos de publicação e nunca deve publicar.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 5
+    outputs:
+      pre_lancamento: ${{ steps.versao.outputs.pre_lancamento }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Comparar a tag com a versão do manifesto e classificá-la
+        id: versao
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSAO=$(node -p "require('./package.json').version")
+          if [[ "${TAG}" != "${VERSAO}" ]]; then
+            echo "Tag v${TAG} não corresponde à versão do manifesto (${VERSAO})." >&2
+            exit 1
+          fi
+          if [[ "${TAG}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "pre_lancamento=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${TAG}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*$ ]]; then
+            echo "pre_lancamento=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A tag v${TAG} não é X.Y.Z nem X.Y.Z-sufixo: nada é publicado." >&2
+            exit 1
+          fi
+
+      # Uma tag empurrada à mão sobre um commit de branch de feature passaria na comparação acima e
+      # publicaria código que nunca foi revisado nem mesclado.
+      - name: Conferir que o commit da tag está na main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" refs/remotes/origin/main; then
+            echo "A tag ${GITHUB_REF_NAME} aponta para um commit que não está na main: nada é publicado." >&2
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Pipeline completo, de novo, sobre a tag
+  # ---------------------------------------------------------------------------
+  qualidade:
+    needs: preflight
+    uses: ./.github/workflows/_qualidade.yml
+
+  testes:
+    needs: preflight
+    uses: ./.github/workflows/_testes.yml
+
+  auditoria:
+    needs: preflight
+    uses: ./.github/workflows/_auditoria.yml
+
+  integracao:
+    needs: preflight
+    uses: ./.github/workflows/_integracao.yml
+
+  # Caminho de arquivo, fim de linha e identificador de documento se comportam de forma diferente
+  # por sistema; nada disso aparece só em Linux.
+  integracao-sistemas:
+    name: Integração em ${{ matrix.os }}
+    needs: preflight
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Runner do GitHub, efêmero e fora da nossa imagem: aqui o Node e o pnpm precisam ser instalados,
+      # nas mesmas versões do repositório (`.nvmrc` e `packageManager`). A ação `preparar` serve só
+      # à imagem do runner próprio, onde nada é instalado.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Instalar dependências travadas
+        run: pnpm install --frozen-lockfile
+
+      - name: Executar os testes de integração na versão estável
+        run: pnpm run testar:integracao stable
+
+  # ---------------------------------------------------------------------------
+  # Empacotamento e publicação
+  # ---------------------------------------------------------------------------
+  empacotar:
+    needs: [qualidade, testes, auditoria, integracao, integracao-sistemas]
+    uses: ./.github/workflows/_empacotar.yml
+
+  publicar:
+    name: Publicar Release
+    needs: [preflight, empacotar]
+    runs-on: [self-hosted, linux, x64, arch]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      # Interruptor da publicação na loja: DESLIGADO enquanto a variável do repositório não for "true".
+      PUBLICAR_NA_LOJA: ${{ vars.PUBLICAR_NA_LOJA }}
+      PRE_LANCAMENTO: ${{ needs.preflight.outputs.pre_lancamento }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/preparar
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: inlinelens-vsix
+          path: artefatos
+
+      - name: Criar a release com notas automáticas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t ARQUIVOS < <(find artefatos -type f -name '*.vsix')
+          if [[ "${PRE_LANCAMENTO}" == "true" ]]; then
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes --prerelease "${ARQUIVOS[@]}"
+          else
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes "${ARQUIVOS[@]}"
+          fi
+
+      # A publicação na loja está DESLIGADA por padrão e só roda quando as três condições valem: a variável
+      # do repositório PUBLICAR_NA_LOJA é "true", o segredo VSCE_PAT existe e a tag é estável. Faltando
+      # qualquer uma, o passo é PULADO, nunca tentado: uma credencial esquecida, inválida ou vencida não
+      # pode transformar uma release em falha. Para ligar: configure o segredo VSCE_PAT e só então a variável.
+      # Um pré-lançamento nunca vai para a loja: fica só na release do GitHub, instalável pelo .vsix.
+      - name: Avisar que a loja de extensões fica de fora
+        if: env.PUBLICAR_NA_LOJA != 'true' || env.VSCE_PAT == '' || env.PRE_LANCAMENTO == 'true'
+        run: |
+          set -euo pipefail
+          if [[ "${PRE_LANCAMENTO}" == "true" ]]; then
+            motivo="um pré-lançamento nunca vai para a loja"
+          elif [[ "${PUBLICAR_NA_LOJA}" != "true" ]]; then
+            motivo="a variável PUBLICAR_NA_LOJA não está como \"true\""
+          else
+            motivo="o segredo VSCE_PAT não está configurado"
+          fi
+          echo "::notice title=Loja de extensões::Publicação na loja pulada: ${motivo}."
+
+      - name: Publicar na loja de extensões
+        if: env.PUBLICAR_NA_LOJA == 'true' && env.VSCE_PAT != '' && env.PRE_LANCAMENTO != 'true'
+        run: |
+          set -euo pipefail
+          pnpm exec vsce publish --packagePath artefatos/*.vsix
