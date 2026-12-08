@@ -316,11 +316,25 @@ export default tseslint.config(
 		rules: { 'no-restricted-imports': restricoesDeImportacao({ vscode: false, camadasProibidas: [] }) },
 	},
 
-	// Testes (qualidade/TESTES.md): sem TSDoc obrigatório; `as` só para fabricar entrada inválida de propósito.
+	// Testes (qualidade/TESTES.md): TSDoc em cada `describe`, `it` e `it.each`, e em cada declaração de topo do arquivo,
+	// sem `@param`/`@returns`; `as` só para fabricar entrada inválida de propósito.
 	{
 		files: ['teste/**/*.ts'],
 		rules: {
-			'jsdoc/require-jsdoc': 'off',
+			'jsdoc/require-jsdoc': [
+				'error',
+				{
+					publicOnly: false,
+					require: { FunctionDeclaration: true },
+					contexts: [
+						'ExpressionStatement[expression.callee.name="describe"]',
+						'ExpressionStatement[expression.callee.name="it"]',
+						'ExpressionStatement[expression.callee.callee.object.name="it"]',
+						'Program > VariableDeclaration',
+						'Program > TSTypeAliasDeclaration',
+					],
+				},
+			],
 			'jsdoc/require-param': 'off',
 			'jsdoc/require-returns': 'off',
 			'@typescript-eslint/consistent-type-assertions': [
