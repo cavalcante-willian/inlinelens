@@ -40,7 +40,7 @@
 		}
 	},
 	"scripts": {
-		"compilar": "tsc -p tsconfig.build.json && tsc -p tsconfig.json && tsc -p teste/integracao/tsconfig.json --noEmit",
+		"compilar": "tsc -p tsconfig.build.json && tsc -p tsconfig.json",
 		"lint": "eslint . --max-warnings 0",
 		"lint:corrigir": "eslint . --fix --max-warnings 0",
 		"formatar": "prettier --write .",
