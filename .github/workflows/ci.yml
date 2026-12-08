@@ -36,14 +36,20 @@ jobs:
     if: needs.detectar.outputs.codigo == 'true'
     uses: ./.github/workflows/_auditoria.yml
 
+  # DESLIGADO de propósito: empacotar é das últimas etapas e ainda não há o que empacotar. Sem a variável
+  # `EMPACOTAMENTO_ATIVO` do repositório, o job fica sempre `skipped` (o gate aceita). Na fase de
+  # empacotamento, a variável é definida como `true` (ou a condição sai).
   empacotar:
     needs: [detectar, qualidade]
-    if: needs.detectar.outputs.codigo == 'true'
+    if: needs.detectar.outputs.codigo == 'true' && vars.EMPACOTAMENTO_ATIVO == 'true'
     uses: ./.github/workflows/_empacotar.yml
 
+  # DESLIGADO de propósito: os testes de integração dependem da extensão pronta para subir no editor. Sem a
+  # variável `INTEGRACAO_ATIVA` do repositório, o job fica sempre `skipped` (o gate aceita). Na fase de
+  # integração, a variável é definida como `true` (ou a condição sai).
   integracao:
     needs: [detectar, qualidade]
-    if: needs.detectar.outputs.codigo == 'true'
+    if: needs.detectar.outputs.codigo == 'true' && vars.INTEGRACAO_ATIVA == 'true'
     uses: ./.github/workflows/_integracao.yml
 
   # ---------------------------------------------------------------------------

@@ -54,10 +54,12 @@ uma função `ler...` do domínio, que devolve um tipo já garantido.
 ```typescript
 // Validação de borda — o dado entra como unknown e sai como tipo próprio
 // src/dominio/exclusao/lerExclusaoPorFonte.ts
-export function lerExclusaoPorFonte(texto: string): Resultado<ExclusaoPorFonte, ErroDeConfiguracao> {
-	const [fonte, codigo] = analisarFonteECodigo(texto);
-	if (fonte === undefined) return { tipo: 'falha', erro: { tipo: 'exclusaoSemFonte', origem: texto } };
-	return { tipo: 'sucesso', valor: new ExclusaoPorFonte(fonte, codigo) };
+export function lerExclusaoPorFonte(texto: string): Resultado<RegraDeExclusao, ExclusaoSemFonte> {
+	const grupos = /^(?<fonte>[^()]+?)(?:\((?<codigo>.+)\))?$/u.exec(texto.trim())?.groups;
+	const fonte = grupos?.['fonte']?.trim();
+	return fonte === undefined
+		? { tipo: 'falha', erro: { tipo: 'exclusaoSemFonte', origem: texto } }
+		: { tipo: 'sucesso', valor: criarExclusaoPorFonte(fonte, grupos?.['codigo']?.trim()) };
 }
 ```
 

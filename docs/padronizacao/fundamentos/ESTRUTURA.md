@@ -48,8 +48,8 @@ inlinelens/
 ├── .github/                   # CODEOWNERS, actionlint e workflows do CI
 │   └── workflows/             #   ci, release, taggear e os fluxos reutilizáveis (_*.yml)
 ├── src/
-│   ├── dominio/               # DOMÍNIO — TypeScript puro, sem `vscode` (`README.md` na camada e em cada pasta de assunto)
-│   ├── aplicacao/             # APLICAÇÃO — casos de uso e portas (idem)
+│   ├── dominio/               # DOMÍNIO — TypeScript puro, sem `vscode` (`README.md` na camada)
+│   ├── aplicacao/             # APLICAÇÃO — casos de uso e portas (`README.md` na camada)
 │   ├── adaptadores/           # ADAPTADORES — implementam as portas, falam com o editor (`README.md` na camada)
 │   ├── composicao/            # COMPOSIÇÃO — fábricas que ligam portas a adaptadores (`README.md` na camada)
 │   └── extensao.ts            # PONTO DE ENTRADA — `activate`/`deactivate`, só chama a composição
@@ -87,47 +87,97 @@ direção de dependência é imposta pelo lint (ver "Regra de dependência"
 abaixo), não por boa vontade.
 
 ```text
-src/dominio/                            # DOMÍNIO — TypeScript puro, zero dependência de `vscode`
-├── resultado/
-│   └── Resultado.ts                    #   type Resultado<T, E>
-├── erro/
-│   ├── ErroDeConfiguracao.ts           #   união dos erros de configuração
-│   ├── ExpressaoRegularInvalida.ts     #   uma variante por arquivo
-│   ├── MargemInvalida.ts
-│   └── LinhaInvalida.ts
-├── invariante/
-│   ├── garantirExaustivo.ts            #   (valor: never): never — ver codigo/CONDICIONAIS.md
-│   └── garantirPresente.ts             #   lança Error diagnosticável sobre invariante interna
-├── valor/
-│   ├── Marca.ts                        #   type Marca<T, Nome> — tipos de marca
-│   ├── Linha.ts                        #   type Linha (base zero)
-│   ├── ehLinhaValida.ts
-│   ├── lerLinha.ts
-│   └── converterLinhaParaExibicao.ts   #   único ponto que soma 1 a uma linha
-├── diagnostico/
-│   ├── Diagnostico.ts                  #   interface Diagnostico (formato próprio, não o do editor)
-│   ├── Severidade.ts                   #   type Severidade = 'erro' | 'aviso' | 'informacao' | 'dica'
-│   ├── GrupoPorLinha.ts
-│   ├── agruparDiagnosticosPorLinha.ts  #   agrupa por linha e ordena por severidade
-│   └── POSICAO_NA_ORDEM_DE_GRAVIDADE.ts
-├── mensagem/
-│   ├── montarMensagemInline.ts         #   aplica o modelo ao diagnóstico
-│   ├── aplicarModelo.ts
-│   └── truncarMensagem.ts
+src/dominio/                                # DOMÍNIO — TypeScript puro, zero dependência de `vscode`
 ├── alinhamento/
-│   ├── calcularColunaVisual.ts         #   expande tabulações
-│   └── calcularMargemDeAlinhamento.ts
+│   ├── calcularColunaVisual.ts              # a coluna visual do fim de um texto, com a tabulação expandida
+│   ├── calcularMargemDeAlinhamento.ts       # escolhe a estratégia (início antes de fim) e aplica a margem mínima
+│   ├── calcularMargemPorColunaDeFim.ts      # a margem que faz a mensagem terminar numa coluna
+│   ├── calcularMargemPorColunaDeInicio.ts   # a margem que faz a mensagem começar numa coluna
+│   └── ParametrosDeAlinhamento.ts           # as medidas da linha e da mensagem, em células de tela
+├── configuracao/
+│   ├── atraso/
+│   │   ├── ConfiguracaoDeAtraso.ts          # o atraso antes de mostrar um problema novo
+│   │   └── lerConfiguracaoDeAtraso.ts       # ler o grupo atraso
+│   ├── exclusao/
+│   │   ├── ConfiguracaoDeExclusao.ts        # as quatro listas de exclusão, como texto
+│   │   └── lerConfiguracaoDeExclusao.ts     # ler o grupo exclusao
+│   ├── mensagem/
+│   │   ├── ConfiguracaoDeMensagem.ts        # modelo, máximos e margem da mensagem
+│   │   ├── ehMargemValida.ts                # o formato de uma medida de CSS aceita
+│   │   ├── lerConfiguracaoDeMensagem.ts     # ler o grupo mensagem
+│   │   └── lerMargem.ts                     # ler a margem de um dado cru
+│   ├── aplicarPadraoNaFalha.ts              # a falha vira o padrão, e o erro vem junto
+│   ├── ConfiguracaoDaExtensao.ts            # toda a configuração, já validada
+│   ├── CONFIGURACAO_PADRAO.ts               # o valor padrão de toda opção
+│   ├── criarLeitorDeOpcoes.ts               # fixa o grupo e lê cada opção por chave
+│   ├── ehRegistro.ts                        # diz se um valor desconhecido é um objeto comum
+│   ├── LeitorDeOpcoes.ts                    # o tipo da função que lê as opções de um grupo
+│   ├── LeituraDaConfiguracao.ts             # a configuração utilizável mais os erros
+│   ├── lerConfiguracaoDaExtensao.ts         # ler a configuração inteira, sem nunca falhar
+│   ├── lerGrupo.ts                          # ler o objeto de um grupo; ausente é vazio
+│   ├── lerInteiroAPartirDe.ts               # ler um inteiro a partir de um mínimo
+│   ├── lerListaDeTextos.ts                  # ler uma lista só de textos
+│   ├── lerOpcaoOuPadrao.ts                  # ler uma opção opcional: ausente é o padrão
+│   ├── lerTextoNaoVazio.ts                  # ler um texto com conteúdo
+│   ├── Registro.ts                          # um objeto vindo de fora, de valores unknown
+│   └── ValorComErros.ts                     # um valor utilizável junto dos erros para obtê-lo
+├── diagnostico/
+│   ├── agruparDiagnosticosPorLinha.ts       # um grupo por linha inicial, ordenado por gravidade
+│   ├── compararPorGravidade.ts              # o erro antes do aviso, o aviso antes da informação...
+│   ├── Diagnostico.ts                       # o diagnóstico do domínio, não o do editor
+│   ├── GrupoPorLinha.ts                     # os diagnósticos de uma mesma linha
+│   ├── POSICAO_NA_ORDEM_DE_GRAVIDADE.ts     # a posição de cada severidade na ordem
+│   └── Severidade.ts                        # erro, aviso, informação ou dica
+├── erro/
+│   ├── ConfiguracaoMalFormada.ts            # a configuração inteira não é um objeto
+│   ├── ErroDeConfiguracao.ts                # a união de todos os erros de configuração
+│   ├── ExclusaoSemFonte.ts                  # o texto não tem o nome da fonte
+│   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
+│   ├── LinhaInvalida.ts                     # o valor não é uma linha
+│   ├── MargemInvalida.ts                    # o valor não é uma medida de margem aceita
+│   └── OpcaoInvalida.ts                     # uma opção com valor inválido; diz qual
 ├── exclusao/
-│   ├── RegraDeExclusao.ts              #   interface — ver codigo/CONDICIONAIS.md, nível 3
-│   ├── ExclusaoPorFonte.ts
-│   ├── ExclusaoPorMensagem.ts
-│   ├── ExclusaoPorExpressao.ts
-│   ├── lerExclusaoPorFonte.ts          #   "fonte(codigo)" → Resultado
-│   └── compilarExpressaoDeExclusao.ts  #   devolve Resultado<RegExp, ErroDeConfiguracao>
+│   ├── compilarExpressaoDeExclusao.ts       # compilar a expressão uma vez, com as opções iu
+│   ├── criarExclusaoPorFonte.ts             # escolhe entre fonte inteira e fonte e código
+│   ├── ExclusaoPorExpressao.ts              # exclui a mensagem que casa com a expressão
+│   ├── ExclusaoPorFonteECodigo.ts           # exclui só um código de uma fonte
+│   ├── ExclusaoPorFonte.ts                  # exclui todo diagnóstico de uma fonte
+│   ├── ExclusaoPorMensagem.ts               # exclui a mensagem que contém o trecho
+│   ├── lerExclusaoPorExpressao.ts           # ler a exclusão por expressão
+│   ├── lerExclusaoPorFonte.ts               # ler fonte ou fonte(codigo)
+│   ├── lerExclusaoPorMensagem.ts            # ler a exclusão por trecho; vazio é recusado
+│   ├── montarRegrasDeExclusao.ts            # as regras válidas e os erros das ignoradas
+│   └── RegraDeExclusao.ts                   # a interface: decide se um diagnóstico é escondido
+├── invariante/
+│   ├── garantirExaustivo.ts                 # fecha um switch: um valor fora da união lança
+│   ├── garantirPresente.ts                  # estreita um valor que nunca deveria faltar
+│   └── relancarErro.ts                      # relança um erro como expressão
+├── mensagem/
+│   ├── aplicarModelo.ts                     # remove as ausentes e depois substitui, nessa ordem
+│   ├── casarExpressaoComMensagem.ts         # aplica a expressão só ao começo da mensagem
+│   ├── construirValoresDoModelo.ts          # os valores do modelo a partir de um diagnóstico
+│   ├── LIMITE_DE_TEXTO_PARA_EXPRESSAO.ts    # o trecho máximo ao qual a expressão é aplicada
+│   ├── montarMensagemInline.ts              # a mensagem inline de uma linha
+│   ├── removerVariaveisAusentes.ts          # tira as variáveis sem valor e a pontuação
+│   ├── substituirVariaveis.ts               # troca as variáveis numa só passada
+│   ├── truncarMensagem.ts                   # corta em reticências por pontos de código
+│   └── ValoresDoModelo.ts                   # os valores que um modelo pode usar
+├── resultado/
+│   ├── Resultado.ts                         # sucesso ou falha, como dado
+│   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── transmutacao/
-│   ├── Transmutacao.ts                 #   regra "se o problema casa com X, mude a severidade/estilo"
-│   └── CatalogoDeTransmutacoes.ts      #   Map por identificador — ver codigo/CONDICIONAIS.md, nível 4
-└── configuracao/                       #   ver seção "Configuração" abaixo — estrutura própria
+│   ├── acharPrimeiraTransmutacaoQueCasa.ts  # a primeira, na ordem da configuração
+│   ├── AlvoDaTransmutacao.ts                # os critérios que o diagnóstico precisa cumprir
+│   ├── casarAlvoDaTransmutacao.ts           # todos os critérios presentes precisam casar
+│   ├── CatalogoDeTransmutacoes.ts           # índice por identificador
+│   └── Transmutacao.ts                      # se casa com o alvo, muda severidade ou estilo
+├── valor/
+│   ├── converterLinhaParaExibicao.ts        # a única conversão para a base um
+│   ├── ehLinhaValida.ts                     # inteiro maior ou igual a zero
+│   ├── lerLinha.ts                          # o único ponto que fabrica uma Linha
+│   ├── Linha.ts                             # o número da linha, de base zero
+│   └── Marca.ts                             # o tipo de marca, para valores de mesma forma
+└── README.md
 
 src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depende só de `dominio`
 ├── atualizacao_decoracoes/
@@ -278,28 +328,36 @@ comparar).
 
 ```text
 src/dominio/configuracao/
-├── ConfiguracaoDaExtensao.ts           # interface que agrega os grupos — único tipo de configuração que a aplicação consome
-├── CONFIGURACAO_PADRAO.ts              # valor padrão de toda opção — a representação em execução das chaves
-├── lerConfiguracaoDaExtensao.ts        # unknown → LeituraDaConfiguracao: configuração completa + erros das opções ignoradas
-├── LeituraDaConfiguracao.ts
-├── ValorComErros.ts
-├── aplicarPadraoNaFalha.ts             # opção inválida → valor padrão + o erro (ver qualidade/VALIDACAO.md)
-├── ehRegistro.ts                       # guarda de tipo: o valor bruto é um objeto
-├── mensagem/
-│   ├── ConfiguracaoDeMensagem.ts       # modelo, tamanho máximo, quebras de linha...
-│   ├── ehMargemValida.ts
-│   ├── lerMargem.ts
-│   └── lerConfiguracaoDeMensagem.ts
-├── exclusao/
-│   ├── ConfiguracaoDeExclusao.ts       # por fonte, por mensagem, por padrão de arquivo
-│   └── lerConfiguracaoDeExclusao.ts
 ├── atraso/
-│   ├── ConfiguracaoDeAtraso.ts
-│   └── lerConfiguracaoDeAtraso.ts
-├── alinhamento/
-├── gutter/
-├── barra_de_status/
-└── code_lens/
+│   ├── ConfiguracaoDeAtraso.ts       # o atraso antes de mostrar um problema novo
+│   └── lerConfiguracaoDeAtraso.ts    # ler o grupo atraso
+├── exclusao/
+│   ├── ConfiguracaoDeExclusao.ts     # as quatro listas de exclusão, como texto
+│   └── lerConfiguracaoDeExclusao.ts  # ler o grupo exclusao
+├── mensagem/
+│   ├── ConfiguracaoDeMensagem.ts     # modelo, máximos e margem da mensagem
+│   ├── ehMargemValida.ts             # o formato de uma medida de CSS aceita
+│   ├── lerConfiguracaoDeMensagem.ts  # ler o grupo mensagem
+│   └── lerMargem.ts                  # ler a margem de um dado cru
+├── aplicarPadraoNaFalha.ts           # a falha vira o padrão, e o erro vem junto
+├── ConfiguracaoDaExtensao.ts         # toda a configuração, já validada
+├── CONFIGURACAO_PADRAO.ts            # o valor padrão de toda opção
+├── criarLeitorDeOpcoes.ts            # fixa o grupo e lê cada opção por chave
+├── ehRegistro.ts                     # diz se um valor desconhecido é um objeto comum
+├── LeitorDeOpcoes.ts                 # o tipo da função que lê as opções de um grupo
+├── LeituraDaConfiguracao.ts          # a configuração utilizável mais os erros
+├── lerConfiguracaoDaExtensao.ts      # ler a configuração inteira, sem nunca falhar
+├── lerGrupo.ts                       # ler o objeto de um grupo; ausente é vazio
+├── lerInteiroAPartirDe.ts            # ler um inteiro a partir de um mínimo
+├── lerListaDeTextos.ts               # ler uma lista só de textos
+├── lerOpcaoOuPadrao.ts               # ler uma opção opcional: ausente é o padrão
+├── lerTextoNaoVazio.ts               # ler um texto com conteúdo
+├── Registro.ts                       # um objeto vindo de fora, de valores unknown
+├── ValorComErros.ts                  # um valor utilizável junto dos erros para obtê-lo
+├── alinhamento/                      # (ainda não existe)
+├── gutter/                           # (ainda não existe)
+├── barra_de_status/                  # (ainda não existe)
+└── code_lens/                        # (ainda não existe)
 ```
 
 Cada arquivo de grupo declara um único tipo (uma interface) — não viola a
@@ -331,9 +389,17 @@ integração.
 ```text
 teste/
 ├── unitario/                            # espelha a árvore de src/ — um arquivo de teste por arquivo testado
-│   ├── dominio/
-│   │   └── alinhamento/
-│   │       └── calcularColunaVisual.teste.ts
+│   ├── dominio/                         #   um subdiretório por pasta de src/dominio/, com o mesmo caminho
+│   │   ├── alinhamento/
+│   │   │   └── calcularColunaVisual.teste.ts
+│   │   ├── configuracao/                #   inclui atraso/, exclusao/ e mensagem/
+│   │   ├── diagnostico/
+│   │   ├── exclusao/
+│   │   ├── invariante/
+│   │   ├── mensagem/
+│   │   ├── resultado/
+│   │   ├── transmutacao/
+│   │   └── valor/
 │   ├── aplicacao/
 │   │   └── atualizacao_decoracoes/
 │   │       └── AtualizarDecoracoes.teste.ts
@@ -346,8 +412,10 @@ teste/
 │   └── decoracao/
 │       └── DesenhistaDeDecoracoesFake.ts    # registra o que foi pedido para desenhar
 ├── fixtures/                            # construtores de dado de teste
-│   └── diagnostico/
-│       └── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
+│   ├── diagnostico/
+│   │   └── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
+│   └── valor/
+│       └── linhaDe.ts                   #   Linha fabricada pelo mesmo caminho do código de produção (lerLinha)
 ├── desempenho/                          # benchmarks sob demanda com entradas sintéticas grandes — não são gate de merge
 └── integracao/                          # rodam dentro do editor real, contra a API de verdade
     ├── executar.ts                      #   inicia o editor na versão pedida (`1.142.0`, `stable`) e carrega a suíte
@@ -621,12 +689,13 @@ outro aponta para ele. Não há registro separado de decisões: a escolha e o
 motivo ficam **no documento que detém o assunto**, e a mudança dela é um PR que
 altera esse documento.
 
-Fora de `docs/`, cada camada de `src/` tem o seu `README.md`, e cada pasta de
-assunto de `dominio` e `aplicacao` também. Ele é **vivo**: nasce com a pasta
-e muda no mesmo PR que muda o contrato dela, e o verificador `docs` falha se
-faltar (ver [`DOCUMENTACAO.md`](../codigo/DOCUMENTACAO.md#doc-de-pasta-readmemd)).
-Não há `index.ts` nem `@packageDocumentation`: o README cumpre o papel de doc
-de módulo sem criar barril.
+Fora de `docs/`, cada camada de `src/` tem o seu `README.md`, e só ela: as
+subpastas não têm README, a camada as descreve. Ele é **vivo**: nasce com a
+camada e muda no mesmo PR que muda o contrato ou as subpastas dela, e o
+verificador `docs` falha se faltar (ver
+[`DOCUMENTACAO.md`](../codigo/DOCUMENTACAO.md#doc-de-camada-readmemd)). Não há
+`index.ts` nem `@packageDocumentation`: o README cumpre o papel de doc de módulo
+sem criar barril.
 
 ---
 
