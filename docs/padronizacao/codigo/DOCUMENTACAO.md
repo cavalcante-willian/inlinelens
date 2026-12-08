@@ -118,7 +118,7 @@ Estou criando ou alterando um item
 | `interface` de porta (`aplicacao/portas/`) | **SIM**, com ênfase em qual contrato cada adaptador concreto precisa cumprir |
 | Implementação de porta em `adaptadores` que acessa a API do VS Code (decorações, configuração, eventos do editor) | **SIM**, documentando o comportamento esperado da API e o que fazer se a chamada falhar — ver [`runtime/VSCODE.md`](../runtime/VSCODE.md) |
 | Opção de configuração exposta ao usuário (propriedade do tipo de configuração) | **SIM**, com o valor padrão, o efeito observável e a interação com outras opções |
-| `README.md` de cada camada e de cada pasta de assunto de `dominio` e `aplicacao` | **SIM** — nasce com a pasta e muda no mesmo PR que muda o contrato dela (ver "O README Evolui Com o Projeto") |
+| `README.md` de cada camada (`dominio`, `aplicacao`, `adaptadores`, `composicao`) | **SIM** — nasce com a camada e muda no mesmo PR que muda o contrato ou as subpastas dela. As subpastas **não** têm README: a camada as descreve |
 | Funções/métodos privados com regra ou invariante não óbvia | **SIM** |
 | Propriedade privada que guarda dependência central injetada | **SIM** |
 | Tipo de estado (união discriminada) consumido pela camada de decoração | **SIM** — cada variante descreve quando o estado entra nela |
@@ -130,37 +130,59 @@ Estou criando ou alterando um item
 
 ## Formato Padrão
 
-### Doc de Pasta (`README.md`)
+### Doc de Camada (`README.md`)
 
 O projeto não usa barril (`index.ts`), então não há onde pôr um
 `@packageDocumentation`: cada camada (`dominio`, `aplicacao`, `adaptadores`,
-`composicao`) e cada pasta de assunto de `dominio` e `aplicacao` documenta a si
-mesma por um `README.md` curto. Ele diz o que mora ali, o que **não** mora e o
-que a pasta não pode conhecer:
+`composicao`) documenta a si mesma por um `README.md` na raiz da pasta dela.
+As subpastas **não** têm README próprio: são dezenas de arquivos pequenos que
+envelheceriam cada um por seu lado, e a camada inteira cabe num só lugar.
+
+O README diz o que a camada é, de quem ela **não** depende, e **descreve cada
+subpasta** com o que mora nela e as decisões que importam. Tem estas seções,
+nesta ordem:
+
+1. **Introdução** — o que a camada é e de quem não depende.
+2. **Propósito** — um item por subpasta, citada pelo nome entre crases.
+3. **Estrutura** — a convenção aplicada na camada e a saída **real** de `tree`
+   da camada, com um comentário por arquivo.
+4. **Exemplo de uso** — um trecho que mostra a camada funcionando.
+5. **Dependências externas** — o que a camada importa de fora, e a cadeia de
+   licenças quando há dependência de execução.
+6. **Testes** — a árvore de testes correspondente (saída real de `tree`), como
+   executar, a cobertura exigida e o inventário de peça para teste, inclusive
+   as peças cobertas só por quem as consome.
+7. **Evolução** — uma linha por PR que mudou o contrato da camada.
 
 ```markdown
-# dominio/diagnostico
+# dominio
 
-Regras e tipos do **diagnóstico**: seleção, ordenação e agrupamento por linha,
-sem dependência da API do VS Code.
+O que a extensão **é**, sem saber como é mostrada nem de onde vêm os dados. É
+TypeScript puro: não importa `vscode`, nem módulos do Node, nem nenhuma outra
+camada (`aplicacao`, `adaptadores`, `composicao`).
 
-Não conhece `vscode`. Nada aqui pode importar de `aplicacao`, `adaptadores` ou
-`composicao`.
+## Propósito
 
-## O que mora aqui
+- **`diagnostico`**: o tipo do diagnóstico e o agrupamento por linha.
+- **`invariante`**: as garantias sobre estados que o código considera impossíveis.
+- **`valor`**: os tipos de marca e a `Linha`, de base zero.
 
-- `Diagnostico` — o tipo do diagnóstico (imutável).
-- `agruparDiagnosticosPorLinha` — a única forma de agrupar por linha.
-- `regra/` — as regras com nome (`ehMaisGraveQue`, `devePermanecerVisivel`).
+## Estrutura
+
+(a convenção da camada, e a saída de `tree`)
+
+## Exemplo de uso · Dependências externas · Testes · Evolução
 ```
 
-Os READMEs são **documentos vivos**: descrevem o que a pasta *é agora*, e não o
-que era quando nasceu. Todo PR que cria, remove ou muda a assinatura de um
-item público da pasta, ou muda de quem ela pode depender, atualiza o README dela
-no mesmo PR. README que contradiz o código é bug de documentação, com a
+O modelo completo é o README de `src/dominio/`.
+
+Os READMEs são **documentos vivos**: descrevem o que a camada *é agora*, e não o
+que era quando nasceu. Todo PR que cria ou remove uma subpasta, muda o contrato
+de um item público ou muda de quem a camada pode depender, atualiza o README da
+camada no mesmo PR. README que contradiz o código é bug de documentação, com a
 prioridade de um bug. O verificador `docs` (ver
-[`qualidade/BUILD.md`](../qualidade/BUILD.md)) falha se uma pasta dessas não
-tiver README.
+[`qualidade/BUILD.md`](../qualidade/BUILD.md)) falha se uma camada não tiver
+README ou se o README não citar uma subpasta que existe.
 
 ### `interface` de Porta
 
@@ -459,7 +481,7 @@ inline referencia a decisão por nome/link quando relevante, não a reexplica.
 
 ## Formato dos Arquivos Markdown
 
-Todo `.md` do repositório (documentos de padronização, `README.md` de pasta, o `README.md` da raiz) segue a mesma
+Todo `.md` do repositório (documentos de padronização, `README.md` de camada, o `README.md` da raiz) segue a mesma
 regra, imposta pelo `markdownlint-cli2` (`.markdownlint-cli2.yaml`, regra MD013), no pre-commit e na trilha
 `markdownlint` do CI:
 
@@ -490,7 +512,7 @@ regra, imposta pelo `markdownlint-cli2` (`.markdownlint-cli2.yaml`, regra MD013)
 | TSDoc desatualizado (descreve comportamento antigo) | Atualizar ou remover — doc que mente é pior que ausência de doc |
 | `@param {tipo} nome` com o tipo repetido na tag | Usar `@param nome - descrição`, sem o tipo |
 | `TODO` sem issue associada | Criar issue antes do PR ou remover o `TODO` |
-| `README.md` ausente ou desatualizado em pasta de `dominio`/`aplicacao` | Criar na mesma mudança que cria a pasta; atualizar no mesmo PR que muda o contrato |
+| `README.md` de camada ausente ou desatualizado | Criar na mesma mudança que cria a camada; atualizar no mesmo PR que muda o contrato ou as subpastas |
 
 ---
 
@@ -498,7 +520,7 @@ regra, imposta pelo `markdownlint-cli2` (`.markdownlint-cli2.yaml`, regra MD013)
 
 | Elemento | Documentação |
 |---|---|
-| `README.md` de camada e de pasta de assunto | OBRIGATÓRIO, vivo |
+| `README.md` de camada | OBRIGATÓRIO, vivo |
 | Tipos e funções exportados de `dominio`/`aplicacao` | OBRIGATÓRIA |
 | `interface` de porta | OBRIGATÓRIA |
 | Classes públicas e construtores | OBRIGATÓRIA |
@@ -508,6 +530,7 @@ regra, imposta pelo `markdownlint-cli2` (`.markdownlint-cli2.yaml`, regra MD013)
 | Tipo de estado (união discriminada) | OBRIGATÓRIA, cada variante explicando quando o estado entra nela |
 | Função/método privado com regra ou invariante | OBRIGATÓRIA |
 | Propriedade com dependência injetada central | OBRIGATÓRIA |
+| `describe`, `it`, `it.each` e declaração de topo de teste | OBRIGATÓRIA, simples, com o motivo do caso |
 | Exemplo em `@example` com teste correspondente citado | RECOMENDADA para funções públicas puras |
 | Constantes/variáveis óbvias pelo nome | OPCIONAL |
 | Propriedades/getters triviais sem regra | OPCIONAL |
@@ -519,8 +542,7 @@ regra, imposta pelo `markdownlint-cli2` (`.markdownlint-cli2.yaml`, regra MD013)
 
 ## Checklist de Autor
 
-- [ ] Toda camada e toda pasta de assunto de `dominio`/`aplicacao` tem `README.md`, e o das pastas que mudei descreve o
-  estado atual?
+- [ ] Toda camada tem `README.md`, e o da camada que mudei lista as subpastas e descreve o estado atual?
 - [ ] Todos os itens exportados têm TSDoc iniciando pelo nome do item?
 - [ ] Funções/métodos públicos descrevem comportamento e casos de ausência/erro?
 - [ ] Cada variante de tipo de erro descreve quando ocorre e o que o chamador deve fazer?

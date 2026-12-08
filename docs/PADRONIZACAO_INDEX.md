@@ -74,7 +74,7 @@ próprio, que é o que se confere antes de abrir um PR.
 | 2 | [**Nomenclatura e Convenções**](padronizacao/codigo/NOMENCLATURA.md) | Ao nomear qualquer coisa; o glossário fechado de termos em inglês |
 | 3 | [**Valores, Tipos e Temporalidade**](padronizacao/codigo/VALORES.md) | Unidades no nome, tipos de marca (`Linha`), constantes, tempo |
 | 4 | [**Condicionais e Fluxo de Controle**](padronizacao/codigo/CONDICIONAIS.md) | Antes de escrever um `if`, um `switch` ou um laço |
-| 5 | [**Documentação de Código**](padronizacao/codigo/DOCUMENTACAO.md) | TSDoc, o que documentar além do óbvio, `README.md` por camada e por pasta |
+| 5 | [**Documentação de Código**](padronizacao/codigo/DOCUMENTACAO.md) | TSDoc, o que documentar além do óbvio, `README.md` por camada |
 | 6 | [**TypeScript**](padronizacao/codigo/TYPESCRIPT.md) | Restrições da linguagem: tipos, imports e aliases, classes, supressão do lint |
 
 ## Runtime
@@ -135,8 +135,8 @@ fechado de [`NOMENCLATURA.md`](padronizacao/codigo/NOMENCLATURA.md) são as
 <summary><b>Um item público por arquivo, com o nome do arquivo</b></summary>
 
 Sem `index.ts`, sem re-exportação, sem `export default`. A documentação de uma
-pasta é o `README.md` dela, e ele muda no mesmo PR que muda o contrato da
-pasta. Ver [`ESTRUTURA.md`](padronizacao/fundamentos/ESTRUTURA.md) e
+camada é o `README.md` dela, e ele muda no mesmo PR que muda o contrato ou as
+subpastas da camada. Ver [`ESTRUTURA.md`](padronizacao/fundamentos/ESTRUTURA.md) e
 [`DOCUMENTACAO.md`](padronizacao/codigo/DOCUMENTACAO.md).
 
 </details>
@@ -218,7 +218,7 @@ transversal antes de qualquer commit:
 - [ ] Nenhum arquivo novo exporta mais de um item público, e o nome do arquivo é o do item
 - [ ] Nenhum `index.ts`, `export default`, `any`, `!`, `as` ou `enum` foi introduzido
 - [ ] Import entre pastas por `@/` ou `@teste/`, nunca por `../`
-- [ ] Todo item público tem TSDoc, e o `README.md` da pasta afetada descreve o estado atual
+- [ ] Todo item público tem TSDoc, e o `README.md` da camada afetada descreve o estado atual
 - [ ] Toda função falível devolve `Resultado` ou ausência explícita, nunca valor mágico
 - [ ] Nenhuma concorrência nova sem descrição em `CONCORRENCIA.md`
 - [ ] Nenhuma dependência nova faz chamada de rede, nem roda script de instalação sem decisão

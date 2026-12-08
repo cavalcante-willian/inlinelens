@@ -96,6 +96,12 @@ servidor gráfico virtual (ver [`CICD.md`](CICD.md)).
   `it('expande a tabulação até o próximo múltiplo da largura')`, não
   `it('testa calcularColunaVisual')`. O `describe` leva o nome do item
   testado.
+- **TSDoc em todo bloco de teste, e não só no topo.** O código de teste também é lido e mantido por outras pessoas, por
+  muito tempo, e um arquivo grande com um único comentário no topo não ajuda quem chega ao meio dele. Levam TSDoc o
+  `describe` (o que o arquivo ou o grupo verifica), cada `it` e `it.each` (o comportamento e **por que aquele caso
+  existe**: a regra que protege, o defeito que evita, o limite que testa) e cada declaração de topo do arquivo
+  (constante de apoio, função auxiliar, tipo). Não basta repetir o título do teste com outras palavras. `@param` e
+  `@returns` não são exigidos. O ESLint exige a presença (`jsdoc/require-jsdoc`).
 - **Casos em tabela, não em laço.** Vários exemplos do mesmo comportamento
   usam `it.each` com uma lista de objetos — é o mapeamento estático de
   [`CONDICIONAIS.md`](../codigo/CONDICIONAIS.md) aplicado a teste. Um teste
@@ -126,7 +132,12 @@ import { describe, expect, it } from 'vitest';
 
 import { calcularColunaVisual } from '@/dominio/alinhamento/calcularColunaVisual';
 
+/** Verifica a coluna visual de um texto: tabulação expandida até o próximo múltiplo da largura. */
 describe('calcularColunaVisual', () => {
+	/**
+	 * A tabulação não ocupa uma célula: avança até o próximo múltiplo da largura, então ocupa de uma a `largura`
+	 * células conforme a coluna em que cai.
+	 */
 	it.each([
 		{ texto: 'foo', largura: 4, esperado: 3 },
 		{ texto: '\tfoo', largura: 4, esperado: 7 },
@@ -142,7 +153,9 @@ describe('calcularColunaVisual', () => {
 
 ```typescript
 // teste/unitario/aplicacao/atualizacao_decoracoes/AtualizarDecoracoes.teste.ts
+/** Verifica que a atualização das decorações respeita as regras de exclusão. */
 describe('AtualizarDecoracoes', () => {
+	/** Só o que nenhuma regra exclui chega ao desenhista, que nunca vê um diagnóstico escondido. */
 	it('entrega ao desenhista só os diagnósticos que nenhuma regra exclui', () => {
 		const fonte = new FonteDeDiagnosticosFake(new Map([
 			['documento:a', [construirDiagnostico({ fonte: 'x' }), construirDiagnostico({ fonte: 'y' })]],
@@ -299,6 +312,7 @@ linha só muda de status na mesma mudança que o acrescenta.
 - [ ] Casos de borda do assunto cobertos (tabulação, emoji, `$&`, regex inválida, `0` válido, lista vazia)?
 - [ ] Nenhum `vi.mock('vscode')` nem substituição de módulo do próprio projeto — só fakes de porta?
 - [ ] Atraso/`debounce` testados com relógio falso, nunca com espera real?
+- [ ] Cada `describe`, `it`, `it.each` e declaração de topo do teste tem TSDoc com o caso e o motivo dele?
 - [ ] Nenhum `it.skip`, `it.todo` ou comentário de exclusão de cobertura?
 - [ ] Cobertura de `dominio` e `aplicacao` em 100% (linhas, ramos, funções, instruções)?
 - [ ] Opção de configuração nova está no manifesto **e** em `CONFIGURACAO_PADRAO` com o mesmo valor?
