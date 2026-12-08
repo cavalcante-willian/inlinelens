@@ -20,11 +20,11 @@
 
 	// ── TypeScript ─────────────────────────────────────────────────────────
 	// Usa o compilador do projeto (a série que o typescript-eslint aceita), nunca o embutido no editor.
-	"typescript.tsdk": "node_modules/typescript/lib",
-	"typescript.enablePromptUseWorkspaceTsdk": true,
-	"typescript.preferences.importModuleSpecifier": "non-relative",
-	"typescript.preferences.quoteStyle": "single",
-	"typescript.updateImportsOnFileMove.enabled": "always",
+	"js/ts.tsdk": "node_modules/typescript/lib",
+	"js/ts.enablePromptUseWorkspaceTsdk": true,
+	"js/ts.preferences.importModuleSpecifier": "non-relative",
+	"js/ts.preferences.quoteStyle": "single",
+	"js/ts.updateImportsOnFileMove.enabled": "always",
 
 	// ── ESLint ─────────────────────────────────────────────────────────────
 	"eslint.useFlatConfig": true,
