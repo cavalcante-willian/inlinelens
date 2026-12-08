@@ -176,15 +176,41 @@ desenho no editor não é verificável por teste automatizado (ver
 
 1. Um PR altera `version` em `package.json` (fonte única, ver
    [`BUILD.md`](BUILD.md#versão-da-extensão--fonte-única)).
-2. O fluxo de **tag** dispara nesse push, lê a versão de `HEAD`, compara com a
-   do estado anterior do arquivo e age **somente** se o valor mudou, está no
-   padrão `X.Y.Z` e a tag `vX.Y.Z` ainda não existe — sem versão, versão
-   igual ou tag já publicada é no-op silencioso, nunca falha.
-3. A tag `vX.Y.Z` dispara o fluxo de **release**: a verificação prévia confere
-   a tag contra `version`, o pipeline completo roda de novo, o `.vsix` é
-   gerado e a release é publicada com notas geradas dos Conventional Commits
-   (ver [`runtime/COMMITS.md`](../runtime/COMMITS.md)).
-4. Antes de publicar, a integração roda também em **Windows e macOS** — caminho
+2. O fluxo de **tag** dispara em todo push na `main` que altera o
+   `package.json` (e nunca em fork), mas **só age** quando todas as condições
+   valem: há uma versão anterior para comparar, a versão mudou, é uma versão
+   **estável** `X.Y.Z`, é **maior** que a anterior e que toda tag estável
+   existente, e a tag `vX.Y.Z` ainda não existe. Em **qualquer outro caso o
+   fluxo pula, e nunca falha**: a `main` não fica vermelha por causa de uma
+   versão. Isso vale para pré-lançamento (`X.Y.Z-beta`, `-alpha`, `-omega`…),
+   para qualquer formato diferente de `X.Y.Z`, para versão igual, para tag que
+   já existe e para versão que desce (um revert, um valor menor). Quando o
+   pulo é uma anomalia (formato inválido, versão que desce), a execução deixa
+   um **aviso** com o motivo. O token do app, que pode criar tags e disparar a
+   release, só é gerado **depois** da decisão de taggear.
+3. Um **pré-lançamento** só ganha tag por **disparo manual** do fluxo de tag,
+   sempre a partir da `main`, digitando a versão exatamente como está no
+   `package.json`. Esse é o único caso em que o fluxo falha: o pedido foi
+   explícito, e quem o fez precisa saber que não foi atendido (versão estável,
+   versão diferente da do manifesto ou tag já existente).
+4. A tag dispara o fluxo de **release**, que só segue se a tag bate com
+   `version` **e** aponta para um commit que está na `main`: uma tag empurrada
+   à mão sobre um commit de branch de feature não publica nada. Com a
+   verificação prévia aprovada, o pipeline completo roda de novo e o `.vsix` é
+   gerado. Tag **estável** publica a release com notas geradas dos
+   Conventional Commits (ver [`runtime/COMMITS.md`](../runtime/COMMITS.md)).
+   Tag de **pré-lançamento** publica só a release do GitHub, marcada como
+   pré-lançamento e com o `.vsix` para instalação manual, e **nunca** vai para
+   a loja.
+
+   A **publicação na loja de extensões está desligada por padrão** e só roda
+   quando as três condições valem: a variável do repositório
+   `PUBLICAR_NA_LOJA` é `true`, o segredo `VSCE_PAT` existe e a tag é estável.
+   Faltando qualquer uma, o passo é **pulado**, nunca tentado, com um aviso que
+   diz o motivo: uma credencial esquecida, inválida ou vencida não transforma
+   uma release em falha. O código da publicação fica no fluxo, só desligado.
+   Para ligar: configure primeiro o segredo e só então a variável.
+5. Antes de publicar, a integração roda também em **Windows e macOS** — caminho
    de arquivo, fim de linha e identificador de documento se comportam de forma
    diferente por sistema, e nada disso aparece só em Linux.
 
@@ -250,6 +276,11 @@ problemas óbvios nunca saem da máquina local.
   Se o passo precisa de uma ferramenta nova, ela entrou na imagem no mesmo PR?
 - [ ] Nenhum teste foi pulado/ignorado para fazer o pipeline passar?
 - [ ] A mudança de versão está só em `package.json`, no padrão `X.Y.Z`?
+- [ ] O fluxo de tag **pula**, sem falhar, tudo o que não é uma versão estável nova e maior, e o pré-lançamento só ganha
+  tag por disparo manual?
+- [ ] A release só publica commit que está na `main`, e o pré-lançamento nunca vai para a loja?
+- [ ] A publicação na loja continua desligada (`PUBLICAR_NA_LOJA`) até o segredo `VSCE_PAT` estar configurado, e pula em
+  vez de falhar quando falta uma das condições?
 - [ ] O token de publicação continua só nos segredos do CI?
 - [ ] O `./push` continua chamando os mesmos scripts do CI (sem divergir)?
 - [ ] O radar continua pulando versões já verificadas e nunca avança o estado sem ter concluído a verificação (inclusive

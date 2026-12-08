@@ -187,9 +187,12 @@ acompanha esse mínimo (seção acima).
 `version` vive no `package.json` — fonte única, lida pelos fluxos de tag e de
 publicação (ver [`CICD.md`](CICD.md#tag-e-release)).
 
-- **Padrão `X.Y.Z` obrigatório.** O gatilho de tag só reconhece
-  `v<maior>.<menor>.<correção>`; uma versão fora do padrão geraria uma tag que
-  nunca dispara a publicação — falha silenciosa do pipeline.
+- **Versão estável é `X.Y.Z`.** O fluxo automático só tagueia
+  `v<maior>.<menor>.<correção>`; qualquer outro formato é **pulado**, sem
+  falhar e sem criar tag. Um pré-lançamento usa `X.Y.Z-sufixo` (`0.2.0-beta.1`,
+  `0.2.0-alpha`) e só sobe por disparo manual do fluxo de tag, publicando uma
+  release do GitHub marcada como pré-lançamento, nunca na loja (ver
+  [`CICD.md`](CICD.md#tag-e-release)).
 - Alterar a versão = editar `version` nesse arquivo, e só ali. Nenhuma
   constante de versão no código-fonte, nenhuma cópia em README.
 - A **licença** declarada em `package.json` é `GPL-3.0-or-later` (identificador
