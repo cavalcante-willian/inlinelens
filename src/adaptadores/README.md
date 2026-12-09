@@ -13,8 +13,9 @@ Traduz. Na fronteira, os tipos do editor viram os tipos do domínio, **uma vez**
 deveria saber como o editor representa um diagnóstico. Uma resposta da API de formato inesperado é tratada aqui, na
 conversão, com um valor seguro definido, e nenhum `unknown` segue para dentro da aplicação.
 
-Hoje a camada tem só o que **não precisa do editor em execução**. Os adaptadores que chamam a API de verdade ainda não
-existem (ver "Ainda não existe").
+A camada tem o que **não precisa do editor em execução** (o atraso e as conversões puras, verificados em Node) e, desde
+a infraestrutura de integração, o primeiro adaptador que chama a API de verdade, a fonte de diagnósticos, verificado
+dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
 
 - **`atraso`**: decide quando a atualização acontece depois de os diagnósticos mudarem, que é a única parte com tempo.
   `criarAtrasoComDebounce` recebe a espera e quem atualiza, e devolve dois objetos sobre o **mesmo** estado
@@ -33,8 +34,17 @@ existem (ver "Ainda não existe").
   texto e o número, e qualquer outro formato vira ausência. `normalizarDocumento` leva a `Uri` ao `Documento` pela
   forma textual, porque o mesmo documento chega em objetos que podem ou não ser a mesma referência e nunca se compara
   por `===`. Nenhuma delas importa `vscode` em execução, só em tipo, que é apagado: por isso rodam em Node. O teste da
-  severidade fixa os números que a tabela assume, e conferi-los contra o enum real do editor é papel de um teste de
-  integração, que ainda não existe.
+  severidade fixa os números que a tabela assume, e conferi-los contra o enum real do editor é papel do teste de
+  integração `SeveridadeDoDiagnostico`.
+- **`criarFonteDeDiagnosticosDoEditor`**: a implementação de `FonteDeDiagnosticos`, o único ponto que chama
+  `languages.getDiagnostics`. Como não tem estado, é uma função que devolve a porta, e não uma classe. A porta recebe o
+  `Documento` (a forma textual da `Uri`), e a fonte o devolve ao editor com `Uri.parse`. A conversão de cada
+  diagnóstico é `converterDiagnostico`, que lê a severidade e o código como normalização e as duas linhas como
+  validação (`lerLinha`): uma linha inválida recusa o diagnóstico inteiro. `listarDiagnosticosConvertidos` converte a
+  lista de um documento e **descarta** o diagnóstico recusado, com um aviso que leva só a variante do erro, nunca a
+  mensagem do problema, e sem derrubar os outros. O parâmetro dessas conversões é `DiagnosticoDoEditor`, uma interface
+  por estrutura com só os campos usados, que o `Diagnostic` do editor satisfaz sem conversão: é o que deixa as duas
+  rodarem em Node. Só `criarFonteDeDiagnosticosDoEditor` importa `vscode` em execução.
 
 ## Estrutura
 
@@ -58,8 +68,12 @@ adaptadores/
 ├── vscode/
 │   └── diagnosticos/
 │       ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
+│       ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
 │       ├── converterSeveridade.ts                  # o valor do editor → Severidade, com valor seguro
 │       ├── converterValorDeCodigo.ts               # texto e número viram texto; o resto é ausência
+│       ├── criarFonteDeDiagnosticosDoEditor.ts     # implementa FonteDeDiagnosticos; chama getDiagnostics
+│       ├── DiagnosticoDoEditor.ts                  # só os campos lidos do diagnóstico, por estrutura
+│       ├── listarDiagnosticosConvertidos.ts        # converte a lista; descarta e avisa o de linha inválida
 │       ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
 │       └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
 └── README.md
@@ -115,8 +129,10 @@ teste/unitario/adaptadores/
 └── vscode/
     └── diagnosticos/
         ├── converterCodigoDoDiagnostico.teste.ts
+        ├── converterDiagnostico.teste.ts
         ├── converterSeveridade.teste.ts
         ├── converterValorDeCodigo.teste.ts
+        ├── listarDiagnosticosConvertidos.teste.ts
         └── normalizarDocumento.teste.ts
 ```
 
@@ -129,10 +145,11 @@ pnpm exec vitest run teste/unitario/adaptadores
 ### Cobertura
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
-os arquivos de `atraso/` e as cinco peças de `vscode/diagnosticos/`. É uma exceção decidida em 2026-12-09 à regra de
-que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o de
-que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em Node.
-A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entra.
+os arquivos de `atraso/` e as sete peças puras de `vscode/diagnosticos/`. É uma exceção decidida em 2026-12-09 à regra
+de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o
+de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em
+Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca
+entra.
 
 | Peça | Teste que a cobre |
 |---|---|
@@ -143,6 +160,8 @@ A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que import
 | `converterSeveridade`, `SEVERIDADE_POR_VALOR_DO_EDITOR` | `converterSeveridade.teste.ts` (os quatro valores, o desconhecido vira `informacao`, a tabela tem exatamente as quatro entradas) |
 | `converterValorDeCodigo`, `converterCodigoDoDiagnostico` | os dois `*.teste.ts` (texto, número e objeto `{ value, target }`; qualquer outro formato é ausência, e o objeto aninhado não é descido) |
 | `normalizarDocumento` | `normalizarDocumento.teste.ts` (a forma textual é o documento, dois objetos iguais dão o mesmo, vazio é `DocumentoInvalido`) |
+| `converterDiagnostico` | `converterDiagnostico.teste.ts` (o mínimo sem fonte nem código, fonte e código quando existem, várias linhas, código desconhecido é ausência, linha inicial ou final inválida recusa com o valor recebido) |
+| `listarDiagnosticosConvertidos` | `listarDiagnosticosConvertidos.teste.ts` (lista vazia, ordem de entrada, descarta o inválido e mantém os outros, um aviso por descarte só com a variante) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
 
@@ -154,13 +173,12 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **Todo adaptador que importa `vscode` em execução**: `FonteDeDiagnosticosDoEditor`, o leitor e o escritor de
-  configuração (o escritor é o único `catch` que converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`),
-  `DesenhistaDeDecoracoesDoEditor` (dono dos tipos de decoração do editor), a notificação, o log em canal de saída e
-  `protegerCallbackDoEditor`. Dependem da infraestrutura de integração (`teste/integracao/`), que também não existe.
-- **`converterDiagnostico`**, que junta severidade, código, fonte, mensagem e as duas linhas num `Diagnostico`,
-  devolvendo `Resultado` por causa de `lerLinha`: entra com `FonteDeDiagnosticosDoEditor`, onde se decide o que fazer
-  com o diagnóstico cuja linha é inválida.
+- **Os demais adaptadores que importam `vscode` em execução**: o leitor e o escritor de configuração (o escritor é o
+  único `catch` que converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`), `DesenhistaDeDecoracoesDoEditor`
+  (dono dos tipos de decoração do editor), a notificação, o log em canal de saída e `protegerCallbackDoEditor`. Cada um
+  nasce com o seu teste de integração, em `teste/integracao/suite/adaptadores/`.
+- **O observador de mudança de diagnósticos**: a fonte só **lê** os diagnósticos; escutar o evento do editor e chamar
+  a estratégia de atraso é de um observador próprio, e ligar tudo é da composição.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
@@ -170,3 +188,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | PR | Mudança no contrato desta camada |
 |---|---|
 | `#3` | Cria a camada, só com o que roda em Node: `atraso` (`criarAtrasoComDebounce`) e as conversões puras de `vscode/diagnosticos`. Nenhuma outra camada depende dela ainda. |
+| `#5` | Primeiro adaptador que chama a API do editor: `criarFonteDeDiagnosticosDoEditor`, com `converterDiagnostico` e `listarDiagnosticosConvertidos`. |

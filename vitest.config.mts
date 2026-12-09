@@ -27,6 +27,8 @@ export default defineConfig({
 				'src/adaptadores/vscode/diagnosticos/converterValorDeCodigo.ts',
 				'src/adaptadores/vscode/diagnosticos/converterCodigoDoDiagnostico.ts',
 				'src/adaptadores/vscode/diagnosticos/normalizarDocumento.ts',
+				'src/adaptadores/vscode/diagnosticos/converterDiagnostico.ts',
+				'src/adaptadores/vscode/diagnosticos/listarDiagnosticosConvertidos.ts',
 			],
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',
