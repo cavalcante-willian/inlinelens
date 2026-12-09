@@ -77,37 +77,50 @@ editor (evento: diagnósticos, cursor, área visível, configuração)
 
 Cada forma é uma implementação de `EstrategiaDeAtraso` (ver
 [`codigo/CONDICIONAIS.md`](../codigo/CONDICIONAIS.md)); a escolha acontece uma
-única vez, na composição.
+única vez, na composição. A fusão no mesmo ciclo é o `debounce` com espera `0`:
+o temporizador de 0 ms dispara no ciclo seguinte, e os eventos que chegam no
+mesmo instante já se acumularam, então as duas não precisam de implementações
+separadas.
+
+Um atraso tem estado (o temporizador e os documentos pendentes) e dois
+comportamentos (decidir quando atualizar e liberar o temporizador). Uma classe
+com os dois métodos teria duas razões para mudar, então o estado é só dado, uma
+função cuida de cada comportamento, e a fábrica devolve dois objetos sobre o
+mesmo estado, cada um com um método só: a `estrategia`, que a aplicação usa, e o
+`descartavel`, que fica com o dono. O estado é feito de coleções mudadas por
+método (`add`, `clear`), e não de campos reatribuídos, porque uma função não
+reatribui o que recebe por parâmetro (`no-param-reassign`).
 
 ```typescript
-// src/adaptadores/atraso/AtrasoComDebounce.ts
-export class AtrasoComDebounce implements EstrategiaDeAtraso, Descartavel {
-	private temporizador: ReturnType<typeof setTimeout> | undefined;
-	private readonly pendentes = new Set<string>();
+// src/adaptadores/atraso/EstadoDoAtraso.ts — só dado
+export interface EstadoDoAtraso {
+	readonly temporizadores: Set<ReturnType<typeof setTimeout>>; // zero ou um
+	readonly pendentes: Set<Documento>;
+}
 
-	constructor(
-		private readonly atrasoEmMs: number,
-		private readonly aoAtualizar: (documentos: readonly string[]) => void,
-	) {}
+// src/adaptadores/atraso/cancelarTemporizadorDoAtraso.ts — cancelar REMOVE o temporizador
+export function cancelarTemporizadorDoAtraso(estado: EstadoDoAtraso): void {
+	estado.temporizadores.forEach(temporizador => {
+		clearTimeout(temporizador);
+	});
+	estado.temporizadores.clear();
+}
 
-	aoMudarDiagnosticos(documentos: readonly string[]): void {
-		for (const documento of documentos) this.pendentes.add(documento);
-		if (this.temporizador !== undefined) clearTimeout(this.temporizador);
-		this.temporizador = setTimeout(() => this.disparar(), this.atrasoEmMs);
-	}
-
-	dispose(): void {
-		if (this.temporizador !== undefined) clearTimeout(this.temporizador);
-		this.temporizador = undefined;
-		this.pendentes.clear();
-	}
-
-	private disparar(): void {
-		this.temporizador = undefined;
-		const documentos = [...this.pendentes];
-		this.pendentes.clear();
-		this.aoAtualizar(documentos);
-	}
+// src/adaptadores/atraso/criarAtrasoComDebounce.ts — dois objetos, um método cada, sobre o mesmo estado
+export function criarAtrasoComDebounce(
+	esperaEmMs: number,
+	aoAtualizar: (documentos: readonly Documento[]) => void,
+): AtrasoCriado {
+	const estado = criarEstadoDoAtraso();
+	return {
+		estrategia: {
+			aoMudarDiagnosticos: documentos => {
+				acumularDocumentosPendentes(estado, documentos);
+				reiniciarTemporizadorDoAtraso(estado, esperaEmMs, aoAtualizar);
+			},
+		},
+		descartavel: { dispose: () => { descartarAtraso(estado); } },
+	};
 }
 ```
 

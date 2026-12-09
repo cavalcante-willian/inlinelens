@@ -191,9 +191,10 @@ describe('atualizarDecoracoes', () => {
 
 ## Limite de Cobertura
 
-`dominio` e `aplicacao` têm um gate de cobertura obrigatório via Vitest
-(provedor V8), ligado ao `./push` e ao CI, com limite mínimo de **100%** em
-**linhas, ramos, funções e instruções**:
+`dominio` e `aplicacao`, e as partes puras de `adaptadores` (ver abaixo), têm
+um gate de cobertura obrigatório via Vitest (provedor V8), ligado ao `./push`
+e ao CI, com limite mínimo de **100%** em **linhas, ramos, funções e
+instruções**:
 
 ```typescript
 // vitest.config.mts — ilustrativo
@@ -212,9 +213,20 @@ falha de cada função `ler...` (ver [`codigo/VALORES.md`](../codigo/VALORES.md)
 Uma linha não coberta aqui é sinal de código morto ou de um caso de erro não
 testado, nunca de uma limitação genuína da plataforma.
 
-`adaptadores` não tem gate numérico: a cobertura de código dentro do editor
-mede o que foi *executado*, não o que foi *verificado*, e um número ali
-incentivaria testes que passam por uma linha sem provar nada sobre ela.
+`adaptadores` não tem gate numérico para o que importa `vscode` em execução:
+a cobertura de código dentro do editor mede o que foi *executado*, não o que
+foi *verificado*, e um número ali incentivaria testes que passam por uma linha
+sem provar nada sobre ela.
+
+**A exceção, decidida em 2026-12-09:** as peças de `adaptadores` que rodam em
+Node, sem o editor, entram no gate de 100%. É o que não importa `vscode` em
+execução (`import type` é apagado): os atrasos de `adaptadores/atraso/` e as
+conversões puras da fronteira de `adaptadores/vscode/diagnosticos/`. O
+argumento acima não vale para elas, porque o teste roda em Node e prova o
+comportamento, e sem o gate uma peça pura perderia cobertura sem ninguém
+notar. A lista está em `vitest.config.mts`, por nome de arquivo: um arquivo
+puro novo de adaptador entra nela, e um que importa `vscode` em execução nunca
+entra.
 
 **Nunca comentários de exclusão de cobertura** (`/* v8 ignore */` e
 semelhantes). Se uma linha parece "não cobrível", é código morto (remover) ou

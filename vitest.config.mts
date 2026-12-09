@@ -17,10 +17,20 @@ export default defineConfig({
 		restoreMocks: true,
 		coverage: {
 			provider: 'v8',
-			include: ['src/dominio/**/*.ts', 'src/aplicacao/**/*.ts'],
+			include: [
+				'src/dominio/**/*.ts',
+				'src/aplicacao/**/*.ts',
+				// Só o que dos adaptadores roda em Node, sem o editor: o que importa `vscode` em execução fica de fora.
+				'src/adaptadores/atraso/**/*.ts',
+				'src/adaptadores/vscode/diagnosticos/SEVERIDADE_POR_VALOR_DO_EDITOR.ts',
+				'src/adaptadores/vscode/diagnosticos/converterSeveridade.ts',
+				'src/adaptadores/vscode/diagnosticos/converterValorDeCodigo.ts',
+				'src/adaptadores/vscode/diagnosticos/converterCodigoDoDiagnostico.ts',
+				'src/adaptadores/vscode/diagnosticos/normalizarDocumento.ts',
+			],
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',
-			// Gate de cobertura de dominio e aplicacao: ver docs/padronizacao/qualidade/TESTES.md.
+			// Gate de cobertura de dominio, aplicacao e das partes puras dos adaptadores: ver TESTES.md.
 			thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
 		},
 	},
