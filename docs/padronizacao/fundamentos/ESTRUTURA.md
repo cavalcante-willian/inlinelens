@@ -290,6 +290,12 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   ├── listarDiagnosticosConvertidos.ts        # converte a lista; descarta e avisa o de linha inválida
     │   ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
     │   └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
+    ├── eventos/                                    # um arquivo por observador de evento do editor
+    │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
+    │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+    │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
+    ├── fronteira/
+    │   └── protegerCallbackDoEditor.ts             # único catch que não converte para variante — ver ERROS.md
     └── (o restante, abaixo, ainda não existe)
 
 # O que falta de adaptadores, como esboço:
@@ -307,10 +313,6 @@ src/adaptadores/vscode/
 │   ├── code_lens/
 │   ├── comandos/                            # um arquivo por comando registrado
 │   │   └── registrarComandoAlternar.ts
-│   ├── eventos/                             # um arquivo por observador de evento do editor
-│   │   └── observarMudancaDeDiagnosticos.ts
-│   ├── fronteira/
-│   │   └── protegerCallbackDoEditor.ts      # único catch que não converte para variante — ver qualidade/ERROS.md
 │   ├── notificacao/
 │   │   └── NotificadorNoEditor.ts           # implementa as duas portas de notificação
 │   └── log/
@@ -492,7 +494,8 @@ teste/
     ├── extensao_minima/                 #   extensão vazia (package.json, extensao.js), só para o editor carregar o executor
     ├── suite/
     │   ├── adaptadores/                 #   cada adaptador que importa `vscode`, verificado contra o editor
-    │   │   └── FonteDeDiagnosticosDoEditor.teste.ts  # o diagnóstico publicado chega convertido; ida e volta da Uri
+    │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
+    │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
     │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
     │   │   ├── ArgumentoDeLinkDeComando.teste.ts  # o argumento do link clicado chega como objeto novo
