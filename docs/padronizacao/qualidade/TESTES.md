@@ -289,10 +289,19 @@ lendo `package.json`:
   contrário;
 - o valor padrão do manifesto é igual ao de `CONFIGURACAO_PADRAO`;
 - `lerConfiguracaoDaExtensao` aceita os valores padrão do manifesto sem
-  nenhum erro na lista devolvida (os padrões são, eles mesmos, entradas válidas).
+  nenhum erro na lista devolvida (os padrões são, eles mesmos, entradas válidas);
+- o `type` declarado combina com o padrão, e toda opção tem descrição;
+- cada opção com `minimum` é aceita no mínimo e recusada logo abaixo, **pelo
+  domínio**: o limite do manifesto e o do `ler...` são o mesmo;
+- as opções que `restrictedConfigurations` restringe em espaço de trabalho não
+  confiável são exatamente as de expressão regular e de padrão de arquivo, e
+  todas existem no manifesto.
 
 Esse é o teste que falha quando alguém acrescenta uma opção a um lado e
-esquece o outro.
+esquece o outro. As peças de apoio, que leem o manifesto e achatam ou
+aninham a configuração, ficam em `teste/fixtures/manifesto/`. Confirmado por
+mutação: trocar um padrão, ou o nome de uma chave, só no manifesto faz o teste
+falhar.
 
 ---
 
