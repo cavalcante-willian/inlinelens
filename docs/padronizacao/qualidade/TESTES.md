@@ -233,8 +233,9 @@ de `vscode/notificacao` (que recebem a janela por estrutura), as oito de
 `vscode/eventos/listarDocumentosDoEvento`,
 `vscode/fronteira/protegerCallbackDoEditor`,
 `vscode/visibilidade/reunirAreaVisivel` e as duas peças puras de
-`composicao/` (`atualizarDocumentosVisiveis`, `criarReiniciavel` e
-`juntarDescartaveis`). O
+`composicao/` (`atualizarDocumentosVisiveis`, `criarReiniciavel`,
+`juntarDescartaveis`, `reagirAEditoresVisiveis` e
+`reagirAoFechamentoDoDocumento`). O
 argumento acima não vale para elas, porque o teste roda em Node e prova o
 comportamento, e sem o gate uma peça pura perderia cobertura sem ninguém
 notar. A lista está em `vitest.config.mts`, por nome de arquivo: um arquivo

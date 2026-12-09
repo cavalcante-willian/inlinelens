@@ -20,6 +20,14 @@ log) é mudar este pacote e nenhum caso de uso.
   observador de diagnósticos ao atraso e pede a primeira atualização dos documentos já visíveis (os diagnósticos que o
   editor já tinha ao montar não geram evento). Montar de novo refaz tudo com os valores novos, e o desenho começa do
   zero: o conjunto de decorações e as memórias são novos, e por isso todo documento visível é desenhado outra vez.
+- **`observarEditorDaExtensao`**: liga cada evento do editor ao que a extensão faz em resposta. Diagnósticos e rolagem
+  pedem a atualização do documento à estratégia de atraso. A mudança dos editores visíveis chama
+  `reagirAEditoresVisiveis`: as decorações pertencem ao editor, e não ao documento, então um editor que aparece, é
+  dividido ou volta depois de fechado começa sem nenhuma, e a memória, que diz que o documento já recebeu o conjunto
+  atual, o impediria de ser desenhado; por isso a memória de todos os documentos é esquecida antes de pedir a
+  atualização dos visíveis. O fechamento de um documento chama `reagirAoFechamentoDoDocumento`, que o esquece nas duas
+  memórias. As duas reações são puras, recebem a memória e a leitura dos documentos visíveis por parâmetro, e entram
+  no gate de 100%.
 - **`criarReiniciavel`**: monta um recurso e entrega o meio de montá-lo de novo (`ReiniciavelCriado`). Reiniciar libera
   o atual **antes** de montar o novo, e, se a nova montagem falhar, o que está montado passa a ser nada, para liberar
   depois não liberar o recurso antigo outra vez.
@@ -51,10 +59,15 @@ composicao/
 ├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
 ├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
 ├── criarReiniciavel.ts                     # monta um recurso e o monta de novo, liberando o anterior antes
+├── DependenciasDeReagirAEditoresVisiveis.ts  # a memória, a estratégia e a leitura dos visíveis
+├── DependenciasDeReagirAoFechamento.ts     # as duas memórias de que o documento fechado é esquecido
 ├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
 ├── LogCriado.ts                            # os registradores e o descartável do canal
-├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observador
+├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observadores
 ├── montarExtensao.ts                       # o log e o filtro de aviso, e a remontagem ao mudar a configuração
+├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
+├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
+├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 ├── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
@@ -63,11 +76,13 @@ composicao/
 
 ## Testes
 
-`atualizarDocumentosVisiveis`, `criarReiniciavel` e `juntarDescartaveis` são puras e entram no gate de 100%
-(`teste/unitario/composicao/`). `montarExtensao` importa `vscode` em execução, então fica fora do gate e é verificada
-dentro do editor (`teste/integracao/suite/composicao/MontagemDaExtensao.teste.ts`): o canal e a carga da configuração
-são registrados, o caminho de uma mudança de diagnósticos até o desenho roda sem registrar falha, e desmontar não
-lança. `AtivacaoDaExtensao.teste.ts` chama `activate`, como o editor o chama, e confere que ele registra um recurso no
+`atualizarDocumentosVisiveis`, `criarReiniciavel`, `juntarDescartaveis`, `reagirAEditoresVisiveis` e
+`reagirAoFechamentoDoDocumento` são puras e entram no gate de 100% (`teste/unitario/composicao/`). `montarExtensao`
+importa `vscode` em execução, então fica fora do gate e é verificada dentro do editor
+(`teste/integracao/suite/composicao/MontagemDaExtensao.teste.ts`): o canal e a carga da configuração são registrados,
+o caminho de uma mudança de diagnósticos até o desenho roda sem registrar falha, abrir e fechar um documento passa
+pelos observadores de editores e de fechamento sem registrar falha, e desmontar não lança.
+`AtivacaoDaExtensao.teste.ts` chama `activate`, como o editor o chama, e confere que ele registra um recurso no
 contexto e monta a extensão. Esses testes rodam a extensão mínima, que não registra a seção `inlinelens`: carregar a
 extensão real, com o manifesto e o pacote empacotado, ainda não é automatizado. O editor não oferece leitura das
 decorações, então o que aparece na tela **não** é provado por teste. A recarga ao mudar a configuração também não é
@@ -77,8 +92,7 @@ rejeita gravar uma opção não registrada: as peças dela são provadas à part
 
 ### Ainda não existe
 
-- **Reação ao editor**: rolagem, troca de editores e fechamento de documento. A atualização só roda quando os
-  diagnósticos mudam, quando a configuração muda e na montagem.
+- **O `throttle` da rolagem**: a rolagem passa pelo atraso com `debounce`, que só atualiza depois de ela parar.
 - **O comando de excluir um problema**, que usa o escritor de configuração.
 
 ## Evolução
@@ -88,3 +102,4 @@ rejeita gravar uma opção não registrada: as peças dela são provadas à part
 | `#14` | Cria a camada, com `montarExtensao` e as duas peças puras de que ela precisa. |
 | `#15` | Sem mudança de código nesta camada: o ponto de entrada (`src/extensao.ts`) passa a chamar `montarExtensao`. |
 | `#16` | `montarExtensao` passa a remontar a atualização quando a configuração muda: entram `montarAtualizacao`, `criarReiniciavel` e `ReiniciavelCriado`, e `carregarConfiguracaoDaExtensao` recebe o filtro de aviso de fora. |
+| `#17` | `observarEditorDaExtensao` liga diagnósticos, rolagem, mudança dos editores visíveis e fechamento de documento; entram `reagirAEditoresVisiveis` e `reagirAoFechamentoDoDocumento`, e `montarAtualizacao` passa a usá-la. |
