@@ -2,10 +2,10 @@
 
 Camada de domínio: o que a extensão **é**, sem saber como é mostrada nem de onde vêm os dados. É TypeScript puro: os
 tipos de valor, os erros tipados, o modo de representar o que pode falhar, as regras de mensagem, de alinhamento, de
-exclusão e de transmutação, e a leitura da configuração do usuário. **Não depende de nenhuma outra camada do projeto**
-(`aplicacao`, `adaptadores`, `composicao`), nem de `vscode`, nem de módulos do Node. Quem usa o domínio depende dele, e
-nunca o contrário. A regra é imposta pelo ESLint (`no-restricted-imports`), e não pelo compilador: ver
-`docs/padronizacao/fundamentos/ESTRUTURA.md`.
+exclusão, de transmutação e de visibilidade, e a leitura da configuração do usuário. **Não depende de nenhuma outra
+camada do projeto** (`aplicacao`, `adaptadores`, `composicao`), nem de `vscode`, nem de módulos do Node. Quem usa o
+domínio depende dele, e nunca o contrário. A regra é imposta pelo ESLint (`no-restricted-imports`), e não pelo
+compilador: ver `docs/padronizacao/fundamentos/ESTRUTURA.md`.
 
 ## Propósito
 
@@ -25,17 +25,24 @@ avisado.
 - **`resultado`**: o resultado de uma operação que pode falhar, como dado. `Resultado<T, E>` é uma união discriminada
   por `tipo`: `sucesso` carrega o `valor`, `falha` carrega o `erro`. `tentar` é o **único `try/catch` do domínio**: roda
   uma operação que lança (o construtor de `RegExp`, por exemplo), converte o erro **do tipo esperado** em falha tipada e
-  relança qualquer outro, para um defeito não ser mascarado como erro de configuração.
+  relança qualquer outro, para um defeito não ser mascarado como erro de configuração. `listarErroDoResultado` devolve
+  o erro numa lista de zero ou um item, para reagir só à falha sem um `if`.
 - **`erro`**: um tipo por causa, cada um num arquivo, com o valor recebido para o aviso mostrar o que o usuário
   escreveu: `ExpressaoRegularInvalida`, `MargemInvalida`, `ExclusaoSemFonte`, `LinhaInvalida`, `OpcaoInvalida` (diz
   qual opção) e `ConfiguracaoMalFormada`. `ErroDeConfiguracao` é a união deles, o que a leitura da configuração devolve.
-- **`valor`**: `Marca`, o tipo de marca que impede trocar valores de mesma forma e significados diferentes, e a `Linha`,
-  um inteiro maior ou igual a zero. `ehLinhaValida` confere, `lerLinha` fabrica a partir de um dado cru (o **único**
-  ponto que o faz) e `converterLinhaParaExibicao` é a **única** conversão para a base um, o número que o usuário lê.
+  Para gravar a configuração e excluir um problema há `ConfiguracaoRecusadaPeloEditor` (a gravação foi recusada, com o
+  motivo que o editor deu), `DiagnosticoNaoExcluivel` (o problema não dá uma regra, e não leva o diagnóstico, que pode
+  ter código do usuário) e `DocumentoInvalido`. `ErroDeEscrita` e `ErroDeExclusao` são as uniões desses.
+- **`valor`**: `Marca`, o tipo de marca que impede trocar valores de mesma forma e significados diferentes, a `Linha`,
+  um inteiro maior ou igual a zero, e o `Documento`, a identidade de um documento como texto normalizado (não vazio).
+  `ehLinhaValida` e `ehDocumentoValido` conferem, `lerLinha` e `lerDocumento` fabricam a partir de um dado cru (o
+  **único** ponto que o faz) e `converterLinhaParaExibicao` é a **única** conversão para a base um, o número que o
+  usuário lê.
 - **`diagnostico`**: o `Diagnostico` do domínio, e não o do editor: linha inicial e final, `Severidade`, mensagem, e
   fonte e código opcionais. `POSICAO_NA_ORDEM_DE_GRAVIDADE` e `compararPorGravidade` dão a ordem (erro, aviso,
   informação, dica), e `agruparDiagnosticosPorLinha` devolve um `GrupoPorLinha` por linha inicial, na ordem crescente,
-  cada grupo ordenado por gravidade de forma estável, sem alterar a lista recebida.
+  cada grupo ordenado por gravidade de forma estável, sem alterar a lista recebida. `acharDiagnosticoMaisGrave` devolve
+  o primeiro do grupo (que já vem ordenado), e trata o grupo vazio como defeito.
 - **`mensagem`**: o texto da mensagem inline. `montarMensagemInline` aplica o modelo a um diagnóstico (`undefined` se
   ele não tem mensagem). Por baixo, `construirValoresDoModelo` reúne os `ValoresDoModelo` (linhas em base um),
   `removerVariaveisAusentes` tira `$fonte`, `$codigo` e `$quantidade` sem valor junto da pontuação em volta,
@@ -56,7 +63,15 @@ avisado.
   o seu leitor do texto da configuração (`lerExclusaoPorFonte`, `lerExclusaoPorMensagem`, `lerExclusaoPorExpressao`, com
   `criarExclusaoPorFonte` escolhendo entre as duas regras de fonte e `compilarExpressaoDeExclusao` compilando a
   expressão uma única vez). `montarRegrasDeExclusao` junta tudo: uma regra por texto válido, e a **inválida é ignorada
-  sozinha**, com o erro dela, sem derrubar as outras.
+  sozinha**, com o erro dela, sem derrubar as outras. `removerDiagnosticosExcluidos` tira os que **qualquer** regra
+  exclui, na mesma ordem. `montarTextoDeExclusao` é o caminho inverso de `lerExclusaoPorFonte`: monta `fonte` ou
+  `fonte(codigo)` de um diagnóstico e só devolve o texto se lê-lo de volta dá uma regra que de fato exclui aquele
+  diagnóstico (uma fonte com parênteses no nome, ou com espaços nas bordas, é recusada em vez de virar uma regra que
+  exclui outra coisa).
+- **`visibilidade`**: quem recebe texto quando há problemas demais. `AreaVisivel` é o trecho que o usuário vê,
+  `estaNaAreaVisivel` diz se uma linha está nele contando uma folga (`FOLGA_DA_AREA_VISIVEL`, de 30 linhas), e
+  `selecionarGruposComMensagem` devolve todas as linhas enquanto elas cabem no teto de mensagens (`0` é sem limite) e,
+  acima dele, só as da área visível, as demais mantendo o realce sem texto.
 - **`transmutacao`**: as regras que mudam a severidade ou o estilo de um diagnóstico. `Transmutacao` tem um
   `AlvoDaTransmutacao` (fonte, código, trecho da mensagem e expressão: todos os critérios presentes precisam casar, e um
   critério que o diagnóstico não tem nunca casa). `casarAlvoDaTransmutacao` decide, `acharPrimeiraTransmutacaoQueCasa`
@@ -125,6 +140,7 @@ dominio
 │   ├── Registro.ts                          # um objeto vindo de fora, de valores unknown
 │   └── ValorComErros.ts                     # um valor utilizável junto dos erros para obtê-lo
 ├── diagnostico/
+│   ├── acharDiagnosticoMaisGrave.ts         # o primeiro do grupo, que já vem ordenado por gravidade
 │   ├── agruparDiagnosticosPorLinha.ts       # um grupo por linha inicial, ordenado por gravidade
 │   ├── compararPorGravidade.ts              # o erro antes do aviso, o aviso antes da informação...
 │   ├── Diagnostico.ts                       # o diagnóstico do domínio, não o do editor
@@ -133,7 +149,12 @@ dominio
 │   └── Severidade.ts                        # erro, aviso, informação ou dica
 ├── erro/
 │   ├── ConfiguracaoMalFormada.ts            # a configuração inteira não é um objeto
+│   ├── ConfiguracaoRecusadaPeloEditor.ts    # o editor recusou gravar a configuração
+│   ├── DiagnosticoNaoExcluivel.ts           # o problema não dá uma regra de exclusão
+│   ├── DocumentoInvalido.ts                 # o valor não identifica um documento
 │   ├── ErroDeConfiguracao.ts                # a união de todos os erros de configuração
+│   ├── ErroDeEscrita.ts                     # a união dos erros de gravar a configuração
+│   ├── ErroDeExclusao.ts                    # a união dos erros de excluir um problema
 │   ├── ExclusaoSemFonte.ts                  # o texto não tem o nome da fonte
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
@@ -150,7 +171,9 @@ dominio
 │   ├── lerExclusaoPorFonte.ts               # ler fonte ou fonte(codigo)
 │   ├── lerExclusaoPorMensagem.ts            # ler a exclusão por trecho; vazio é recusado
 │   ├── montarRegrasDeExclusao.ts            # as regras válidas e os erros das ignoradas
-│   └── RegraDeExclusao.ts                   # a interface: decide se um diagnóstico é escondido
+│   ├── montarTextoDeExclusao.ts             # o texto da regra que exclui um diagnóstico, conferido
+│   ├── RegraDeExclusao.ts                   # a interface: decide se um diagnóstico é escondido
+│   └── removerDiagnosticosExcluidos.ts      # tira os que alguma regra exclui, na mesma ordem
 ├── invariante/
 │   ├── garantirExaustivo.ts                 # fecha um switch: um valor fora da união lança
 │   ├── garantirPresente.ts                  # estreita um valor que nunca deveria faltar
@@ -166,6 +189,7 @@ dominio
 │   ├── truncarMensagem.ts                   # corta em reticências por pontos de código
 │   └── ValoresDoModelo.ts                   # os valores que um modelo pode usar
 ├── resultado/
+│   ├── listarErroDoResultado.ts             # o erro numa lista de zero ou um item, para reagir só à falha
 │   ├── Resultado.ts                         # sucesso ou falha, como dado
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── transmutacao/
@@ -176,10 +200,18 @@ dominio
 │   └── Transmutacao.ts                      # se casa com o alvo, muda severidade ou estilo
 ├── valor/
 │   ├── converterLinhaParaExibicao.ts        # a única conversão para a base um
+│   ├── Documento.ts                         # a identidade de um documento, como texto normalizado
+│   ├── ehDocumentoValido.ts                 # um texto que não é vazio
 │   ├── ehLinhaValida.ts                     # inteiro maior ou igual a zero
+│   ├── lerDocumento.ts                      # o único ponto que fabrica um Documento
 │   ├── lerLinha.ts                          # o único ponto que fabrica uma Linha
 │   ├── Linha.ts                             # o número da linha, de base zero
 │   └── Marca.ts                             # o tipo de marca, para valores de mesma forma
+├── visibilidade/
+│   ├── AreaVisivel.ts                       # o trecho do documento que o usuário vê
+│   ├── estaNaAreaVisivel.ts                 # a linha está na área visível, com a folga
+│   ├── FOLGA_DA_AREA_VISIVEL.ts             # as linhas de folga acima e abaixo da área visível
+│   └── selecionarGruposComMensagem.ts       # quem recebe texto quando o teto de mensagens é ultrapassado
 └── README.md
 ```
 
@@ -214,7 +246,7 @@ nos adaptadores. Como não há dependência de execução, não há cadeia de li
 Vitest, sem dependência além das de desenvolvimento do projeto. Os testes **não** moram aqui: ficam em
 `teste/unitario/dominio/`, espelhando estes caminhos, rodam no Node sem o editor, e cada bloco de teste leva TSDoc com o
 caso e o motivo dele (`docs/padronizacao/qualidade/TESTES.md`). As fábricas de dado de teste ficam em
-`teste/fixtures/` (`construirDiagnostico`, `linhaDe`).
+`teste/fixtures/` (`construirDiagnostico`, `construirGrupoPorLinha`, `documentoDe`, `linhaDe`).
 
 ### Árvore dos testes
 
@@ -225,8 +257,10 @@ cada PR que mudar a árvore):
 teste
 ├── fixtures/
 │   ├── diagnostico/
-│   │   └── construirDiagnostico.ts                        # fabrica um Diagnostico válido, sobrescrito no que importa
+│   │   ├── construirDiagnostico.ts                        # fabrica um Diagnostico válido, sobrescrito no que importa
+│   │   └── construirGrupoPorLinha.ts                      # fabrica um GrupoPorLinha na linha informada
 │   └── valor/
+│       ├── documentoDe.ts                                 # fabrica um Documento por lerDocumento (como em produção)
 │       └── linhaDe.ts                                     # fabrica uma Linha pelo caminho de produção (lerLinha)
 └── unitario/
     └── dominio/
@@ -254,6 +288,7 @@ teste
         │   ├── lerOpcaoOuPadrao.teste.ts
         │   └── lerTextoNaoVazio.teste.ts
         ├── diagnostico/
+        │   ├── acharDiagnosticoMaisGrave.teste.ts
         │   ├── agruparDiagnosticosPorLinha.teste.ts
         │   └── compararPorGravidade.teste.ts
         ├── exclusao/
@@ -266,7 +301,9 @@ teste
         │   ├── lerExclusaoPorExpressao.teste.ts
         │   ├── lerExclusaoPorFonte.teste.ts
         │   ├── lerExclusaoPorMensagem.teste.ts
-        │   └── montarRegrasDeExclusao.teste.ts
+        │   ├── montarRegrasDeExclusao.teste.ts
+        │   ├── montarTextoDeExclusao.teste.ts
+        │   └── removerDiagnosticosExcluidos.teste.ts
         ├── invariante/
         │   ├── garantirExaustivo.teste.ts
         │   ├── garantirPresente.teste.ts
@@ -280,16 +317,22 @@ teste
         │   ├── substituirVariaveis.teste.ts
         │   └── truncarMensagem.teste.ts
         ├── resultado/
+        │   ├── listarErroDoResultado.teste.ts
         │   ├── Resultado.teste.ts
         │   └── tentar.teste.ts
         ├── transmutacao/
         │   ├── acharPrimeiraTransmutacaoQueCasa.teste.ts
         │   ├── casarAlvoDaTransmutacao.teste.ts
         │   └── CatalogoDeTransmutacoes.teste.ts
-        └── valor/
-            ├── converterLinhaParaExibicao.teste.ts
-            ├── ehLinhaValida.teste.ts
-            └── lerLinha.teste.ts
+        ├── valor/
+        │   ├── converterLinhaParaExibicao.teste.ts
+        │   ├── ehDocumentoValido.teste.ts
+        │   ├── ehLinhaValida.teste.ts
+        │   ├── lerDocumento.teste.ts
+        │   └── lerLinha.teste.ts
+        └── visibilidade/
+            ├── estaNaAreaVisivel.teste.ts
+            └── selecionarGruposComMensagem.teste.ts
 ```
 
 ### Executar
@@ -308,9 +351,12 @@ deve ser atualizada a cada PR que mudar a árvore.
 |---|---|
 | `garantirExaustivo`, `garantirPresente`, `relancarErro` | os três `*.teste.ts` de mesmo nome (`garantirPresente` aceita valor "falso" e só recusa `undefined`) |
 | `Resultado` | `Resultado.teste.ts` (o discriminante `tipo` estreita para o valor ou para o erro) |
+| `listarErroDoResultado` | `listarErroDoResultado.teste.ts` (o erro numa lista na falha, e a lista vazia no sucesso) |
 | `tentar` | `tentar.teste.ts` (sucesso, erro esperado e de subclasse convertidos, erro inesperado relançado) |
 | `ehLinhaValida`, `lerLinha`, `converterLinhaParaExibicao` | os três `*.teste.ts` de mesmo nome |
+| `ehDocumentoValido`, `lerDocumento` | os dois `*.teste.ts` de mesmo nome (só texto não vazio é um documento) |
 | `agruparDiagnosticosPorLinha`, `compararPorGravidade` | os dois `*.teste.ts` de mesmo nome (ordem de linhas, gravidade, estabilidade, entrada intacta) |
+| `acharDiagnosticoMaisGrave` | `acharDiagnosticoMaisGrave.teste.ts` (o primeiro do grupo, sem reordenar, e o grupo vazio lança invariante violada) |
 | `aplicarModelo`, `removerVariaveisAusentes`, `substituirVariaveis` | os três `*.teste.ts` (pontuação em volta, `$&` e companhia, sem reexpansão, ordem das duas etapas) |
 | `construirValoresDoModelo`, `montarMensagemInline`, `truncarMensagem` | os três `*.teste.ts` (linhas em base um, emoji nunca partido ao meio) |
 | `casarExpressaoComMensagem` | `casarExpressaoComMensagem.teste.ts` (casamento e corte no limite de texto) |
@@ -318,6 +364,9 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `ExclusaoPorFonte`, `ExclusaoPorFonteECodigo`, `ExclusaoPorMensagem`, `ExclusaoPorExpressao` | os quatro `*.teste.ts` de mesmo nome |
 | `lerExclusaoPorFonte`, `criarExclusaoPorFonte`, `lerExclusaoPorMensagem`, `lerExclusaoPorExpressao`, `compilarExpressaoDeExclusao` | os cinco `*.teste.ts` de mesmo nome (espaços, código vazio, trecho vazio, expressão inválida, erro que não é de sintaxe sobe) |
 | `montarRegrasDeExclusao` | `montarRegrasDeExclusao.teste.ts` (uma regra por texto válido, a inválida ignorada sozinha) |
+| `removerDiagnosticosExcluidos` | `removerDiagnosticosExcluidos.teste.ts` (qualquer regra basta, ordem mantida, lista recebida intacta) |
+| `montarTextoDeExclusao` | `montarTextoDeExclusao.teste.ts` (fonte, fonte e código, código com parênteses, e a fonte sem nome ou que a regra não excluiria é recusada) |
+| `estaNaAreaVisivel`, `selecionarGruposComMensagem` | os dois `*.teste.ts` (bordas da área, a folga, teto inclusivo, `0` é sem limite, ordem mantida) |
 | `casarAlvoDaTransmutacao`, `acharPrimeiraTransmutacaoQueCasa`, `CatalogoDeTransmutacoes` | os três `*.teste.ts` de mesmo nome (critério ausente não casa, ordem da lista, `constructor` inexistente) |
 | `ehRegistro`, `aplicarPadraoNaFalha`, `lerOpcaoOuPadrao`, `lerGrupo`, `criarLeitorDeOpcoes` | os cinco `*.teste.ts` de mesmo nome (ausente é o padrão sem erro, `null` é valor definido) |
 | `lerTextoNaoVazio`, `lerInteiroAPartirDe`, `lerListaDeTextos` | os três `*.teste.ts` de mesmo nome |
@@ -329,9 +378,10 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 
 | Peça sem teste próprio | Coberta junto de | Por quê |
 |---|---|---|
-| `Marca`, `Linha` | `ehLinhaValida`, `lerLinha` e a fábrica `linhaDe` | só existem como tipo; o único caminho até eles é a leitura |
+| `Marca`, `Linha`, `Documento` | `ehLinhaValida`, `lerLinha`, `lerDocumento` e as fábricas `linhaDe` e `documentoDe` | só existem como tipo; o único caminho até eles é a leitura |
+| `AreaVisivel`, `FOLGA_DA_AREA_VISIVEL` | `estaNaAreaVisivel`, `selecionarGruposComMensagem` | um tipo e uma constante, com um só consumidor |
 | `Diagnostico`, `Severidade`, `GrupoPorLinha`, `POSICAO_NA_ORDEM_DE_GRAVIDADE` | `agruparDiagnosticosPorLinha`, `compararPorGravidade` | tipos e um dado, exercitados pela ordenação |
-| Os tipos de `erro/` e `ErroDeConfiguracao` | os testes dos leitores que os devolvem | cada leitor confere o erro tipado que produz |
+| Os tipos de `erro/`, `ErroDeConfiguracao`, `ErroDeEscrita` e `ErroDeExclusao` | os testes dos leitores e dos casos de uso que os devolvem | cada um confere o erro tipado que produz |
 | `ValoresDoModelo`, `LIMITE_DE_TEXTO_PARA_EXPRESSAO` | `substituirVariaveis`, `casarExpressaoComMensagem` | o tipo e o limite têm um só consumidor |
 | `ParametrosDeAlinhamento`, `RegraDeExclusao`, `AlvoDaTransmutacao`, `Transmutacao` | `calcularMargemDeAlinhamento`, as regras de exclusão e `casarAlvoDaTransmutacao` | tipos de contrato |
 | `ConfiguracaoDaExtensao`, `ConfiguracaoDeMensagem`, `ConfiguracaoDeExclusao`, `ConfiguracaoDeAtraso`, `CONFIGURACAO_PADRAO`, `LeituraDaConfiguracao`, `LeitorDeOpcoes`, `Registro`, `ValorComErros` | os leitores de configuração | tipos e o dado padrão, comparados nos testes de cada leitor |
@@ -344,3 +394,4 @@ chaves e os mesmos valores padrão: depende de o manifesto declarar as opções 
 | PR | Mudança no contrato desta camada |
 |---|---|
 | `#1` | Cria a camada: `invariante`, `resultado`, `erro`, `valor`, `diagnostico`, `mensagem`, `alinhamento`, `exclusao`, `transmutacao` e `configuracao`, com os grupos `mensagem`, `exclusao` e `atraso`. Nenhuma outra camada depende dela ainda. |
+| `#2` | Acrescenta o que a camada `aplicacao` consome: `visibilidade` (`AreaVisivel`, `estaNaAreaVisivel`, `selecionarGruposComMensagem`); `Documento`, `ehDocumentoValido` e `lerDocumento` em `valor`; `ConfiguracaoRecusadaPeloEditor`, `DiagnosticoNaoExcluivel`, `DocumentoInvalido`, `ErroDeEscrita` e `ErroDeExclusao` em `erro`; `removerDiagnosticosExcluidos` e `montarTextoDeExclusao` em `exclusao`; `acharDiagnosticoMaisGrave` em `diagnostico`; e `listarErroDoResultado` em `resultado`. Só acrescenta: nenhum item existente mudou de assinatura. |
