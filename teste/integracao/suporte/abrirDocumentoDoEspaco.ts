@@ -1,8 +1,6 @@
-import { join } from 'node:path';
+import { type TextDocument, workspace } from 'vscode';
 
-import { type TextDocument, Uri, workspace } from 'vscode';
-
-import { caminhoDoEspacoDeTrabalho } from './caminhoDoEspacoDeTrabalho';
+import { enderecoDoEspaco } from './enderecoDoEspaco';
 
 /**
  * Abre no editor um dos arquivos de exemplo do espaço de trabalho.
@@ -11,5 +9,5 @@ import { caminhoDoEspacoDeTrabalho } from './caminhoDoEspacoDeTrabalho';
  * @returns o documento aberto
  */
 export function abrirDocumentoDoEspaco(nome: string): Promise<TextDocument> {
-	return Promise.resolve(workspace.openTextDocument(Uri.file(join(caminhoDoEspacoDeTrabalho(), nome))));
+	return Promise.resolve(workspace.openTextDocument(enderecoDoEspaco(nome)));
 }
