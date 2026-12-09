@@ -486,13 +486,39 @@ teste/
 │       └── linhaDe.ts                   #   Linha fabricada pelo mesmo caminho do código de produção (lerLinha)
 ├── desempenho/                          # benchmarks sob demanda com entradas sintéticas grandes — não são gate de merge
 └── integracao/                          # rodam dentro do editor real, contra a API de verdade
-    ├── executar.ts                      #   inicia o editor na versão pedida (`1.142.0`, `stable`) e carrega a suíte
-    ├── extensao_minima/                 #   extensão vazia, só para o editor carregar o executor
+    ├── espaco_de_trabalho/              #   arquivos de exemplo: a.txt, b.txt, emoji.txt, nb.ipynb
+    ├── extensao_minima/                 #   extensão vazia (package.json, extensao.js), só para o editor carregar o executor
     ├── suite/
-    │   ├── indice.ts                    #   entrada chamada pelo editor (`run`): monta o executor de testes
-    │   └── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
-    ├── suporte/                         #   funções auxiliares dos cenários, uma por arquivo
-    └── espaco_de_trabalho/              #   arquivos de exemplo (texto, emoji, notebook)
+    │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
+    │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
+    │   │   ├── ArgumentoDeLinkDeComando.teste.ts  # o argumento do link clicado chega como objeto novo
+    │   │   ├── CodigoDoDiagnostico.teste.ts       # Diagnostic.code: texto, número, objeto ou nenhum
+    │   │   ├── ColunaDoEditor.teste.ts            # viewColumn: primeira coluna, ou undefined na diferença
+    │   │   ├── ComandosEmbutidos.teste.ts         # os comandos embutidos usados existem
+    │   │   ├── Decoracoes.teste.ts                # sem leitura de decorações; tipo liberado não lança
+    │   │   ├── DoisProvedoresNaMesmaUri.teste.ts  # clear e dispose de um provedor disparam evento
+    │   │   ├── Notebook.teste.ts                  # células: esquema da Uri, editores visíveis, eventos
+    │   │   ├── PosicaoEmUtf16.teste.ts            # Position.character conta unidades UTF-16
+    │   │   ├── SeveridadeDoDiagnostico.teste.ts   # os números de DiagnosticSeverity
+    │   │   └── UriDoEvento.teste.ts               # a Uri do evento: forma textual, referência não contratual
+    │   └── indice.ts                    #   entrada chamada pelo editor (`run`): monta o Mocha com os testes de `api/`
+    ├── suporte/                         #   funções auxiliares, uma por arquivo
+    │   ├── abrirDocumentoDoEspaco.ts           # abre um arquivo de exemplo no editor
+    │   ├── caminhoDoEspacoDeTrabalho.ts        # a pasta de exemplo, entregue pelo executor no ambiente
+    │   ├── EscutaDeDiagnosticos.ts             # os eventos recebidos e o ouvinte a descartar
+    │   ├── enderecoDoEspaco.ts                 # a Uri de um arquivo de exemplo
+    │   ├── escutarDiagnosticos.ts              # começa a registrar os eventos de diagnósticos
+    │   ├── executarMocha.ts                    # roda o Mocha e rejeita se algum teste falhou
+    │   ├── executarTestesNoEditor.ts           # sobe o editor na versão pedida e roda a suíte dentro dele
+    │   ├── fecharTodosOsEditores.ts            # deixa o editor limpo para o cenário seguinte
+    │   ├── lerVersaoMinimaDoEditor.ts          # a engines.vscode do package.json
+    │   ├── listarArquivosDeTeste.ts            # os .teste.js compilados de uma pasta
+    │   ├── montarArgumentosDoEditor.ts         # dados e extensões isolados, sem sandbox nem GPU
+    │   ├── pausar.ts                           # espera o editor tratar os eventos
+    │   ├── registrarObservacao.ts              # registra o que é observado mas não contratual
+    │   └── resolverExecutavelDoEditor.ts       # o editor da imagem (mínima) ou o baixado para o cache
+    ├── executar.ts                      #   ponto de entrada: `pnpm run testar:integracao 1.142.0` (ou `stable`)
+    └── tsconfig.json                    #   CommonJS, com a raiz do repositório como rootDir, para importar de `src/`
 ```
 
 - **Teste unitário**: o caminho em `teste/unitario/` espelha o de `src/`, e o
