@@ -89,6 +89,16 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   com o método do seu nível (`JanelaDeAvisos` e `JanelaDeErros`, uma por arquivo): o `window` do editor as satisfaz sem
   conversão, e é a composição quem o entrega. Rodam em Node com uma janela falsa. A mensagem não leva atalho nem ação:
   só informa.
+- **`criarRegistradorDeInfo`, `criarRegistradorDeAviso` e `criarRegistradorDeErro`** (em `vscode/log/`): as
+  implementações das três portas de log, uma por nível e cada uma em arquivo próprio, sobre um **canal de saída do tipo
+  log** do editor (`createOutputChannel` com `{ log: true }`), que a composição cria e libera. O nível mínimo que o
+  usuário vê é do próprio canal, controlado pelo editor: o registrador sempre escreve. Cada um recebe só o método do
+  seu nível, por estrutura (`CanalDeInfo`, `CanalDeAviso` e `CanalDeErro`), e rodam em Node com um canal falso. A linha
+  é a mensagem seguida dos metadados em pares `chave=valor` (`montarLinhaDeLog` e `formatarContextoDeLog`): o texto
+  vai entre aspas, como JSON, para uma quebra de linha num metadado não forjar uma linha de log, e o valor `undefined`
+  é omitido. O de erro escreve a linha e, quando há causa, **uma segunda chamada só com ela**
+  (`listarCausaDaFalha` e `normalizarCausaDaFalha`): o canal só escreve a pilha de um `Error` quando ele é o argumento
+  principal, e como argumento extra mostra só a mensagem. A causa nunca é engolida.
 
 ## Estrutura
 
@@ -150,6 +160,18 @@ adaptadores/
 │   │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
 │   ├── fronteira/
 │   │   └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
+│   ├── log/
+│   │   ├── CanalDeAviso.ts                         # só o warn do canal, por estrutura
+│   │   ├── CanalDeErro.ts                          # só o error do canal, por estrutura
+│   │   ├── CanalDeInfo.ts                          # só o info do canal, por estrutura
+│   │   ├── criarRegistradorDeAviso.ts              # implementa RegistradorDeAviso; a linha vai ao warn
+│   │   ├── criarRegistradorDeErro.ts               # implementa RegistradorDeErro; a linha e, depois, a causa
+│   │   ├── criarRegistradorDeInfo.ts               # implementa RegistradorDeInfo; a linha vai ao info
+│   │   ├── formatarContextoDeLog.ts                # os metadados em pares chave=valor, sem os ausentes
+│   │   ├── formatarValorDoContexto.ts              # o texto entre aspas, como JSON; número e booleano crus
+│   │   ├── listarCausaDaFalha.ts                   # a causa numa lista de zero ou um item
+│   │   ├── montarLinhaDeLog.ts                     # a mensagem e, quando há, os metadados
+│   │   └── normalizarCausaDaFalha.ts               # o Error como está; qualquer outro valor em texto
 │   └── notificacao/
 │       ├── criarNotificadorDeAviso.ts              # implementa NotificadorDeAviso; showWarningMessage, sem esperar
 │       ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
@@ -220,7 +242,8 @@ Também em `teste/unitario/adaptadores/vscode/`: `decoracao/` (`agruparDecoracoe
 `montarRenderOptionsDaMensagem`), `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
 `configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
 `eventos/listarDocumentosDoEvento.teste.ts`, `fronteira/protegerCallbackDoEditor.teste.ts` e
-`notificacao/criarNotificadorDeAviso.teste.ts` e `notificacao/criarNotificadorDeErro.teste.ts`.
+`notificacao/criarNotificadorDeAviso.teste.ts`, `notificacao/criarNotificadorDeErro.teste.ts` e as oito de `log/`, uma
+por peça pura.
 
 ### Executar
 
@@ -232,7 +255,8 @@ pnpm exec vitest run teste/unitario/adaptadores
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
 os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, as sete de
-`vscode/decoracao/`, as duas de `vscode/notificacao/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma
+`vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/` e as duas de `vscode/eventos/` e
+`vscode/fronteira/`. É uma
 exceção decidida em 2026-12-09 à regra de que `adaptadores` não tem gate numérico
 (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o de que a cobertura dentro do editor mede
 o que foi executado e não o que foi verificado, não vale para o que roda em Node. A lista é por nome de arquivo: um
@@ -253,6 +277,9 @@ arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entr
 | `acrescentarRegraNaListaDeExclusao` | `acrescentarRegraNaListaDeExclusao.teste.ts` (lista ausente, lista atual com a regra no fim, lista vazia, a recebida não é alterada, e o valor que não é lista de textos recusa) |
 | `descreverCausaDaRecusa` | `descreverCausaDaRecusa.teste.ts` (a mensagem de um `Error`, o próprio texto, e qualquer outro valor em texto) |
 | `lerFontesGravadasPeloUsuario` | `lerFontesGravadasPeloUsuario.teste.ts` (pede `exclusao.fontes`, devolve só o `globalValue`, ignora os outros escopos, devolve o valor como o usuário o deixou, e `undefined` sem valor ou sem a opção) |
+| `formatarValorDoContexto`, `formatarContextoDeLog`, `montarLinhaDeLog` | os três `*.teste.ts` (o texto entre aspas e escapado, número e booleano crus, pares na ordem do contexto, o ausente omitido, o zero e o texto vazio mantidos, e a linha só com a mensagem quando não há metadado) |
+| `normalizarCausaDaFalha`, `listarCausaDaFalha` | os dois `*.teste.ts` (o `Error` volta o mesmo objeto, qualquer outro valor vira texto, e a lista é vazia sem causa, inclusive com o zero e o texto vazio contando como causa) |
+| `criarRegistradorDeInfo`, `criarRegistradorDeAviso`, `criarRegistradorDeErro` | os três `*.teste.ts` (uma linha por registro no nível da porta, a mensagem e os metadados em pares, e no de erro a causa em chamada separada, `Error` ou texto, sem entrar na linha) |
 | `criarNotificadorDeAviso`, `criarNotificadorDeErro` | os dois `*.teste.ts` (o texto chega à janela como veio, uma mensagem por chamada, e a chamada não lança mesmo com a promessa do editor sem se resolver) |
 | `agruparDecoracoesPorSeveridade`, `montarRenderOptionsDaMensagem` | os dois `*.teste.ts` (as quatro severidades sempre, vazias quando sem decoração, ordem de entrada mantida; o texto sempre e a margem só quando existe, com `toStrictEqual`, que distingue campo ausente de `undefined`) |
 | `montarOpcaoDeDecoracao`, `montarOpcoesDoGrupo` | os dois `*.teste.ts` (`renderOptions` omitido sem texto, mesmo com margem; só o texto, ou texto e margem; o intervalo recebido, sem cópia; uma opção por decoração, na ordem, com o intervalo da própria linha) |
@@ -266,14 +293,15 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 |---|---|---|
 | `EstadoDoAtraso`, `AtrasoCriado` | `criarAtrasoComDebounce` e as funções do atraso | interfaces; o estado é exercitado por cada função, e o par por quem a fábrica devolve |
 | `JanelaDeAvisos`, `JanelaDeErros` | `criarNotificadorDeAviso` e `criarNotificadorDeErro` | interfaces; cada janela é exercitada pelo notificador do seu nível |
+| `CanalDeInfo`, `CanalDeAviso`, `CanalDeErro` | `criarRegistradorDeInfo`, `criarRegistradorDeAviso` e `criarRegistradorDeErro` | interfaces; cada canal é exercitado pelo registrador do seu nível |
 | `RenderOptionsDaMensagem`, `OpcaoDeDecoracao`, `EditorDeDecoracoes` | `montarRenderOptionsDaMensagem`, `montarOpcaoDeDecoracao` e `aplicarDecoracoesNoEditor` | interfaces; cada formato é exercitado por quem o monta ou o consome |
 
 ### Ainda não existe
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **O log em canal de saída**, o último adaptador de porta que falta. Nasce com o seu teste de integração, em
-  `teste/integracao/suite/adaptadores/`.
+- **O comando que abre o canal de log**, para o usuário copiar o conteúdo ao relatar um problema, que o
+  `OBSERVABILIDADE.md` prevê: é um comando da extensão, e os comandos ainda não existem.
 - **Um atalho nas mensagens**: a porta de aviso admite "um atalho para abrir as configurações", e hoje a mensagem só
   informa. Um atalho precisa de uma ação, e uma ação que falha precisa de um registro, o que pede uma dependência a
   mais.
@@ -301,3 +329,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#8` | O escritor de configuração (`criarEscritorDeConfiguracaoDoEditor`), que grava no escopo do usuário e converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`. |
 | `#9` | O desenhista de decorações (`criarDesenhistaDeDecoracoesDoEditor`), dono dos quatro tipos de decoração. |
 | `#10` | Os notificadores de aviso e de erro (`criarNotificadorDeAviso` e `criarNotificadorDeErro`). |
+| `#11` | Os registradores de log de informação, aviso e erro, sobre um canal de saída do tipo log. Com ele, toda porta de `aplicacao` tem um adaptador. |
