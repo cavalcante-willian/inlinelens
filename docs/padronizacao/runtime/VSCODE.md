@@ -267,10 +267,17 @@ adicionada aqui **na mesma mudança que a trata**, nunca depois. Registra
 **comportamento de API pública** (e de comando embutido), para que a
 investigação seguinte não repita a descoberta.
 
-**Última verificação:** versões **1.142.0** (mínima) e **1.149.0** (estável
+**Última verificação:** versões **1.142.0** (mínima) e **1.149.1** (estável
 mais recente), editor de computador, em Linux. Os testes citados são os de
 caracterização de `teste/integracao/suite/api/` (ver
 [`qualidade/TESTES.md`](../qualidade/TESTES.md)).
+
+**Quais testes já existem neste repositório:** `AmbienteDoEditor` (confere que
+o executor subiu a versão pedida) e `UriDoEvento`, que passam nas duas versões
+acima. As demais linhas da tabela citam testes que **ainda não foram escritos
+aqui**: o que dizem vem da medição feita antes, em outro lugar, e vale como
+registro até cada teste existir. Uma linha só passa a valer como verificada na
+mesma mudança que acrescenta o teste dela.
 
 **Status:**
 
