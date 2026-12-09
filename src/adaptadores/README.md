@@ -99,6 +99,13 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   é omitido. O de erro escreve a linha e, quando há causa, **uma segunda chamada só com ela**
   (`listarCausaDaFalha` e `normalizarCausaDaFalha`): o canal só escreve a pilha de um `Error` quando ele é o argumento
   principal, e como argumento extra mostra só a mensagem. A causa nunca é engolida.
+- **`lerAreaVisivelDoDocumento`** (em `vscode/visibilidade/`): lê do editor o trecho que o usuário vê de um documento,
+  o `AreaVisivel` que o pedido de atualização carrega. Não implementa porta: o pedido é montado por quem chama o caso
+  de uso, e a leitura é uma função, sem estado. Reúne os `visibleRanges` de todos os editores visíveis do documento
+  (`reunirAreaVisivel`) na menor área contínua, da menor linha de início à maior de fim: numa divisão ou com trechos
+  dobrados, um trecho a mais custa pouco, e um a menos deixaria um editor sem mensagem. As linhas passam por
+  `lerLinha`. Um documento sem editor visível, ou com uma linha inválida, não tem área (`undefined`), e quem chama
+  não tem o que desenhar. `reunirAreaVisivel` recebe os editores por estrutura (`EditorComAreaVisivel`) e roda em Node.
 
 ## Estrutura
 
@@ -172,11 +179,15 @@ adaptadores/
 │   │   ├── listarCausaDaFalha.ts                   # a causa numa lista de zero ou um item
 │   │   ├── montarLinhaDeLog.ts                     # a mensagem e, quando há, os metadados
 │   │   └── normalizarCausaDaFalha.ts               # o Error como está; qualquer outro valor em texto
-│   └── notificacao/
+│   ├── notificacao/
 │       ├── criarNotificadorDeAviso.ts              # implementa NotificadorDeAviso; showWarningMessage, sem esperar
 │       ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
 │       ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
 │       └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
+│   └── visibilidade/
+│       ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
+│       ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
+│       └── reunirAreaVisivel.ts                    # a menor área contínua que contém o que os editores mostram
 └── README.md
 ```
 
@@ -242,8 +253,8 @@ Também em `teste/unitario/adaptadores/vscode/`: `decoracao/` (`agruparDecoracoe
 `montarRenderOptionsDaMensagem`), `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
 `configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
 `eventos/listarDocumentosDoEvento.teste.ts`, `fronteira/protegerCallbackDoEditor.teste.ts` e
-`notificacao/criarNotificadorDeAviso.teste.ts`, `notificacao/criarNotificadorDeErro.teste.ts` e as oito de `log/`, uma
-por peça pura.
+`notificacao/criarNotificadorDeAviso.teste.ts`, `notificacao/criarNotificadorDeErro.teste.ts`, as oito de `log/`, uma
+por peça pura, e `visibilidade/reunirAreaVisivel.teste.ts`.
 
 ### Executar
 
@@ -255,9 +266,9 @@ pnpm exec vitest run teste/unitario/adaptadores
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
 os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, as sete de
-`vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/` e as duas de `vscode/eventos/` e
-`vscode/fronteira/`. É uma
-exceção decidida em 2026-12-09 à regra de que `adaptadores` não tem gate numérico
+`vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/`, a de `vscode/visibilidade/` e as duas de
+`vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra de que `adaptadores` não tem gate
+numérico
 (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o de que a cobertura dentro do editor mede
 o que foi executado e não o que foi verificado, não vale para o que roda em Node. A lista é por nome de arquivo: um
 arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entra.
@@ -286,6 +297,7 @@ arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entr
 | `aplicarDecoracoesNoEditor` | `aplicarDecoracoesNoEditor.teste.ts` (as quatro chamadas na ordem da mais grave para a menos grave, a lista vazia limpa, cada tipo só recebe a sua severidade, nada passa de uma aplicação para a seguinte) |
 | `SEVERIDADES_DESENHADAS`, `IDS_DE_COR_DO_TEMA` | `IDS_DE_COR_DO_TEMA.teste.ts` (as quatro severidades na ordem, uma entrada por severidade, cor de texto própria e não vazia, só a `dica` sem cor de realce) |
 | `protegerCallbackDoEditor` | `protegerCallbackDoEditor.teste.ts` (roda na hora com os argumentos, sucesso não aciona `aoFalhar`, o que lança e a rejeição assíncrona chegam com a causa, sem lançar) |
+| `reunirAreaVisivel` | `reunirAreaVisivel.teste.ts` (um trecho, trechos dobrados, vários editores em qualquer ordem, sem editor ou sem trecho é ausência de área, e linha negativa ou fracionária também) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
 
@@ -294,6 +306,7 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 | `EstadoDoAtraso`, `AtrasoCriado` | `criarAtrasoComDebounce` e as funções do atraso | interfaces; o estado é exercitado por cada função, e o par por quem a fábrica devolve |
 | `JanelaDeAvisos`, `JanelaDeErros` | `criarNotificadorDeAviso` e `criarNotificadorDeErro` | interfaces; cada janela é exercitada pelo notificador do seu nível |
 | `CanalDeInfo`, `CanalDeAviso`, `CanalDeErro` | `criarRegistradorDeInfo`, `criarRegistradorDeAviso` e `criarRegistradorDeErro` | interfaces; cada canal é exercitado pelo registrador do seu nível |
+| `EditorComAreaVisivel` | `reunirAreaVisivel` | interface; o editor falso dos testes a satisfaz |
 | `RenderOptionsDaMensagem`, `OpcaoDeDecoracao`, `EditorDeDecoracoes` | `montarRenderOptionsDaMensagem`, `montarOpcaoDeDecoracao` e `aplicarDecoracoesNoEditor` | interfaces; cada formato é exercitado por quem o monta ou o consome |
 
 ### Ainda não existe
@@ -331,3 +344,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#10` | Os notificadores de aviso e de erro (`criarNotificadorDeAviso` e `criarNotificadorDeErro`). |
 | `#11` | Os registradores de log de informação, aviso e erro, sobre um canal de saída do tipo log. Com ele, toda porta de `aplicacao` tem um adaptador. |
 | `#12` | Sem mudança de código nesta camada: o manifesto passa a registrar a seção `inlinelens` que o leitor e o escritor de configuração usam. |
+| `#13` | A leitura da área visível de um documento (`lerAreaVisivelDoDocumento` e `reunirAreaVisivel`), que o pedido de atualização das decorações carrega. |
