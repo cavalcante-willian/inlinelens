@@ -317,8 +317,10 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
     │   └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
     ├── eventos/                                    # um arquivo por observador de evento do editor
+    │   ├── DependenciasDoObservadorDeConfiguracao.ts  # a seção, o que fazer ao mudar e a porta de erro
     │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
     │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+    │   ├── observarMudancaDeConfiguracao.ts        # escuta o evento e avisa quando a seção da extensão muda
     │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
     ├── fronteira/
     │   └── protegerCallbackDoEditor.ts             # único catch que não converte para variante — ver ERROS.md
@@ -359,15 +361,18 @@ src/adaptadores/vscode/
 
 src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
 ├── atualizarDocumentosVisiveis.ts          # atualiza só os documentos que têm área visível
-├── carregarConfiguracaoDaExtensao.ts       # o leitor da seção, o aviso pela janela e o filtro novo
+├── carregarConfiguracaoDaExtensao.ts       # o leitor da seção e o aviso pela janela; o filtro vem de fora
 ├── criarAtrasoDaExtensao.ts                # o atraso, que atualiza os visíveis e protege a falha
 ├── criarDecoracaoDaExtensao.ts             # fonte, desenhista e as duas memórias
 ├── criarLogDaExtensao.ts                   # o canal de log e um registrador por nível
 ├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
 ├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
+├── criarReiniciavel.ts                     # monta um recurso e o monta de novo, liberando o anterior antes
 ├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
 ├── LogCriado.ts                            # os registradores e o descartável do canal
-├── montarExtensao.ts                       # a ordem das partes e a primeira atualização
+├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observador
+├── montarExtensao.ts                       # o log e o filtro de aviso, e a remontagem ao mudar a configuração
+├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 └── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
 
