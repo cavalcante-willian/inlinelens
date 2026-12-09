@@ -282,16 +282,18 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
 └── vscode/                             #   tudo que importa `vscode` mora aqui
     ├── diagnosticos/
     │   ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
+    │   ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
     │   ├── converterSeveridade.ts                  # o valor do editor → Severidade, com valor seguro
     │   ├── converterValorDeCodigo.ts               # texto e número viram texto; o resto é ausência
+    │   ├── criarFonteDeDiagnosticosDoEditor.ts     # implementa FonteDeDiagnosticos; chama getDiagnostics
+    │   ├── DiagnosticoDoEditor.ts                  # só os campos lidos do diagnóstico, por estrutura
+    │   ├── listarDiagnosticosConvertidos.ts        # converte a lista; descarta e avisa o de linha inválida
     │   ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
     │   └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
     └── (o restante, abaixo, ainda não existe)
 
 # O que falta de adaptadores, como esboço:
 src/adaptadores/vscode/
-│   ├── diagnosticos/
-│   │   └── FonteDeDiagnosticosDoEditor.ts   # implementa FonteDeDiagnosticos
 │   ├── decoracao/
 │   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
 │   │   ├── criarTiposDeDecoracao.ts
@@ -489,6 +491,8 @@ teste/
     ├── espaco_de_trabalho/              #   arquivos de exemplo: a.txt, b.txt, emoji.txt, nb.ipynb
     ├── extensao_minima/                 #   extensão vazia (package.json, extensao.js), só para o editor carregar o executor
     ├── suite/
+    │   ├── adaptadores/                 #   cada adaptador que importa `vscode`, verificado contra o editor
+    │   │   └── FonteDeDiagnosticosDoEditor.teste.ts  # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
     │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
     │   │   ├── ArgumentoDeLinkDeComando.teste.ts  # o argumento do link clicado chega como objeto novo
@@ -501,11 +505,12 @@ teste/
     │   │   ├── PosicaoEmUtf16.teste.ts            # Position.character conta unidades UTF-16
     │   │   ├── SeveridadeDoDiagnostico.teste.ts   # os números de DiagnosticSeverity
     │   │   └── UriDoEvento.teste.ts               # a Uri do evento: forma textual, referência não contratual
-    │   └── indice.ts                    #   entrada chamada pelo editor (`run`): monta o Mocha com os testes de `api/`
+    │   └── indice.ts                    #   entrada chamada pelo editor (`run`): monta o Mocha com os testes
     ├── suporte/                         #   funções auxiliares, uma por arquivo
     │   ├── abrirDocumentoDoEspaco.ts           # abre um arquivo de exemplo no editor
     │   ├── caminhoDoEspacoDeTrabalho.ts        # a pasta de exemplo, entregue pelo executor no ambiente
     │   ├── EscutaDeDiagnosticos.ts             # os eventos recebidos e o ouvinte a descartar
+    │   ├── documentoDoEditor.ts                # o Documento de uma Uri, pelo caminho do produto
     │   ├── enderecoDoEspaco.ts                 # a Uri de um arquivo de exemplo
     │   ├── escutarDiagnosticos.ts              # começa a registrar os eventos de diagnósticos
     │   ├── executarMocha.ts                    # roda o Mocha e rejeita se algum teste falhou

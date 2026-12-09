@@ -221,7 +221,9 @@ sem provar nada sobre ela.
 **A exceção, decidida em 2026-12-09:** as peças de `adaptadores` que rodam em
 Node, sem o editor, entram no gate de 100%. É o que não importa `vscode` em
 execução (`import type` é apagado): os atrasos de `adaptadores/atraso/` e as
-conversões puras da fronteira de `adaptadores/vscode/diagnosticos/`. O
+conversões puras da fronteira de `adaptadores/vscode/diagnosticos/` (sete
+arquivos, incluindo `converterDiagnostico` e `listarDiagnosticosConvertidos`,
+que recebem o diagnóstico por estrutura e não por classe). O
 argumento acima não vale para elas, porque o teste roda em Node e prova o
 comportamento, e sem o gate uma peça pura perderia cobertura sem ninguém
 notar. A lista está em `vitest.config.mts`, por nome de arquivo: um arquivo
