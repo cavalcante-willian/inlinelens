@@ -268,12 +268,30 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
         ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
         └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
 
-src/adaptadores/                        # ADAPTADORES — implementam as portas
-├── vscode/                             #   tudo que importa `vscode` mora aqui
+src/adaptadores/                        # ADAPTADORES — implementam as portas; o README.md descreve cada pasta
+├── atraso/                             #   adaptadores que não precisam de `vscode`
+│   ├── acumularDocumentosPendentes.ts              # soma os documentos do evento, sem repetição
+│   ├── AtrasoCriado.ts                             # a estratégia e o descartável, sobre o mesmo estado
+│   ├── cancelarTemporizadorDoAtraso.ts             # remove o temporizador agendado, se houver
+│   ├── criarAtrasoComDebounce.ts                   # a fábrica; espera 0 é a fusão no mesmo ciclo
+│   ├── criarEstadoDoAtraso.ts                      # o estado de um atraso novo, vazio
+│   ├── descartarAtraso.ts                          # cancela o temporizador e esquece os pendentes
+│   ├── entregarDocumentosPendentes.ts              # entrega a quem atualiza e esvazia o estado
+│   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
+│   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
+└── vscode/                             #   tudo que importa `vscode` mora aqui
+    ├── diagnosticos/
+    │   ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
+    │   ├── converterSeveridade.ts                  # o valor do editor → Severidade, com valor seguro
+    │   ├── converterValorDeCodigo.ts               # texto e número viram texto; o resto é ausência
+    │   ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
+    │   └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
+    └── (o restante, abaixo, ainda não existe)
+
+# O que falta de adaptadores, como esboço:
+src/adaptadores/vscode/
 │   ├── diagnosticos/
-│   │   ├── FonteDeDiagnosticosDoEditor.ts   # implementa FonteDeDiagnosticos
-│   │   ├── converterSeveridade.ts           # enum do editor → Severidade (mapeamento estático)
-│   │   └── normalizarDocumento.ts           # Uri → string normalizada
+│   │   └── FonteDeDiagnosticosDoEditor.ts   # implementa FonteDeDiagnosticos
 │   ├── decoracao/
 │   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
 │   │   ├── criarTiposDeDecoracao.ts
@@ -295,9 +313,6 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas
 │   │   └── NotificadorNoEditor.ts           # implementa as duas portas de notificação
 │   └── log/
 │       └── RegistradorNoCanalDeSaida.ts     # implementa as três portas de log
-└── atraso/                             #   adaptadores que não precisam de `vscode`
-    ├── AtrasoComDebounce.ts            #   implementa EstrategiaDeAtraso
-    └── SemAtraso.ts
 
 src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
 ├── criarEstrategiaDeAtraso.ts
