@@ -51,6 +51,7 @@ export default defineConfig({
 				'src/adaptadores/vscode/notificacao/criarNotificadorDeAviso.ts',
 				'src/adaptadores/vscode/notificacao/criarNotificadorDeErro.ts',
 				'src/adaptadores/vscode/fronteira/protegerCallbackDoEditor.ts',
+				'src/adaptadores/vscode/visibilidade/reunirAreaVisivel.ts',
 			],
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',

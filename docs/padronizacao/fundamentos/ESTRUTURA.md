@@ -337,6 +337,10 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
     │   ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
     │   └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
+    ├── visibilidade/
+    │   ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
+    │   ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
+    │   └── reunirAreaVisivel.ts                    # a menor área contínua que contém o que os editores mostram
     └── (o restante, abaixo, ainda não existe)
 
 # O que falta de adaptadores, como esboço:
