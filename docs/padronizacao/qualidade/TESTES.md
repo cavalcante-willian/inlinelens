@@ -224,6 +224,9 @@ execução (`import type` é apagado): os atrasos de `adaptadores/atraso/` e as
 conversões puras da fronteira de `adaptadores/vscode/diagnosticos/` (sete
 arquivos, incluindo `converterDiagnostico` e `listarDiagnosticosConvertidos`,
 que recebem o diagnóstico por estrutura e não por classe), mais
+`vscode/configuracao/acrescentarRegraNaListaDeExclusao` e
+`vscode/configuracao/descreverCausaDaRecusa`,
+`vscode/configuracao/lerFontesGravadasPeloUsuario`,
 `vscode/eventos/listarDocumentosDoEvento` e
 `vscode/fronteira/protegerCallbackDoEditor`. O
 argumento acima não vale para elas, porque o teste roda em Node e prova o

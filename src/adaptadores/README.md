@@ -62,6 +62,14 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   `getConfiguration(secao)`, que mistura as opções com os métodos `has`, `get`, `update` e `inspect`. Não guarda a
   leitura anterior, para enxergar o que o usuário acabou de mudar. Uma seção sem nenhuma opção registrada é `undefined`,
   e o domínio a trata como configuração mal formada, com o padrão.
+- **`criarEscritorDeConfiguracaoDoEditor`** (em `vscode/configuracao/`): a implementação de `EscritorDeConfiguracao`,
+  o único ponto que grava a configuração. Só orquestra, na ordem, e cada passo é uma função própria:
+  `lerFontesGravadasPeloUsuario` relê a lista **do escopo do usuário** (`globalValue` de `inspect`, e não o valor
+  resolvido, que copiaria para o usuário o que veio do espaço de trabalho), `acrescentarRegraNaListaDeExclusao` decide a
+  lista nova e `gravarListaDeExclusaoNoEditor` grava e converte a rejeição do editor em
+  `ConfiguracaoRecusadaPeloEditor`, sem um `try/catch`, porque a promessa da gravação trata os dois desfechos. Um valor
+  atual que não é uma lista de textos **recusa** a operação em vez de ser sobrescrito, e a causa da rejeição vai em
+  texto (`descreverCausaDaRecusa`), para o log.
 
 ## Estrutura
 
@@ -84,7 +92,12 @@ adaptadores/
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 ├── vscode/
 │   ├── configuracao/
-│   │   └── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
+│   │   ├── acrescentarRegraNaListaDeExclusao.ts    # a lista atual + a regra → a lista nova; valor inválido recusa
+│   │   ├── criarEscritorDeConfiguracaoDoEditor.ts  # implementa EscritorDeConfiguracao; orquestra os três passos
+│   │   ├── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
+│   │   ├── descreverCausaDaRecusa.ts               # a causa da rejeição do editor, em texto, para o log
+│   │   ├── gravarListaDeExclusaoNoEditor.ts        # grava no escopo do usuário; rejeição vira ErroDeEscrita
+│   │   └── lerFontesGravadasPeloUsuario.ts         # o globalValue de exclusao.fontes, sem a mescla dos escopos
 │   └── diagnosticos/
 │       ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
 │       ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
@@ -161,8 +174,9 @@ teste/unitario/adaptadores/
         └── normalizarDocumento.teste.ts
 ```
 
-Também em `teste/unitario/adaptadores/vscode/`: `eventos/listarDocumentosDoEvento.teste.ts` e
-`fronteira/protegerCallbackDoEditor.teste.ts`.
+Também em `teste/unitario/adaptadores/vscode/`: `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
+`configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
+`eventos/listarDocumentosDoEvento.teste.ts` e `fronteira/protegerCallbackDoEditor.teste.ts`.
 
 ### Executar
 
@@ -173,8 +187,8 @@ pnpm exec vitest run teste/unitario/adaptadores
 ### Cobertura
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
-os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/` e as duas de `vscode/eventos/` e
-`vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
+os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/` e as duas de
+`vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
 de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o
 de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em
 Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca
@@ -192,6 +206,9 @@ entra.
 | `converterDiagnostico` | `converterDiagnostico.teste.ts` (o mínimo sem fonte nem código, fonte e código quando existem, várias linhas, código desconhecido é ausência, linha inicial ou final inválida recusa com o valor recebido) |
 | `listarDiagnosticosConvertidos` | `listarDiagnosticosConvertidos.teste.ts` (lista vazia, ordem de entrada, descarta o inválido e mantém os outros, um aviso por descarte só com a variante) |
 | `listarDocumentosDoEvento` | `listarDocumentosDoEvento.teste.ts` (evento vazio, ordem do evento, descarta o endereço vazio e mantém os outros, um aviso por descarte só com a variante) |
+| `acrescentarRegraNaListaDeExclusao` | `acrescentarRegraNaListaDeExclusao.teste.ts` (lista ausente, lista atual com a regra no fim, lista vazia, a recebida não é alterada, e o valor que não é lista de textos recusa) |
+| `descreverCausaDaRecusa` | `descreverCausaDaRecusa.teste.ts` (a mensagem de um `Error`, o próprio texto, e qualquer outro valor em texto) |
+| `lerFontesGravadasPeloUsuario` | `lerFontesGravadasPeloUsuario.teste.ts` (pede `exclusao.fontes`, devolve só o `globalValue`, ignora os outros escopos, devolve o valor como o usuário o deixou, e `undefined` sem valor ou sem a opção) |
 | `protegerCallbackDoEditor` | `protegerCallbackDoEditor.teste.ts` (roda na hora com os argumentos, sucesso não aciona `aoFalhar`, o que lança e a rejeição assíncrona chegam com a causa, sem lançar) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
@@ -204,15 +221,14 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **Os demais adaptadores que importam `vscode` em execução**: o escritor de configuração (o único `catch` que converte
-  a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`), `DesenhistaDeDecoracoesDoEditor` (dono dos tipos de
+- **Os demais adaptadores que importam `vscode` em execução**: `DesenhistaDeDecoracoesDoEditor` (dono dos tipos de
   decoração do editor), a notificação e o log em canal de saída. Cada um nasce com o seu teste de integração, em
   `teste/integracao/suite/adaptadores/`.
 - **O manifesto da extensão** (`contributes.configuration`) e o teste de coerência dele com `CONFIGURACAO_PADRAO`: o
   leitor lê a seção que o manifesto registra, e hoje só a extensão mínima dos testes registra uma.
-- **Ligar tudo**: o leitor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual adaptador cada porta
-  recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador ainda não é
-  chamado por ninguém.
+- **Ligar tudo**: o leitor, o escritor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual
+  adaptador cada porta recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador
+  ainda não é chamado por ninguém.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
@@ -225,3 +241,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#5` | Primeiro adaptador que chama a API do editor: `criarFonteDeDiagnosticosDoEditor`, com `converterDiagnostico` e `listarDiagnosticosConvertidos`. |
 | `#6` | O observador de mudança de diagnósticos (`observarMudancaDeDiagnosticos`) e a fronteira de callback do editor (`protegerCallbackDoEditor`). |
 | `#7` | O leitor de configuração (`criarLeitorDeConfiguracaoDoEditor`). |
+| `#8` | O escritor de configuração (`criarEscritorDeConfiguracaoDoEditor`), que grava no escopo do usuário e converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`. |
