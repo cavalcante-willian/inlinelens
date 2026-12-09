@@ -7,5 +7,27 @@
 		"vscode": "^1.142.0"
 	},
 	"main": "./extensao.js",
-	"activationEvents": []
+	"activationEvents": [],
+	"contributes": {
+		"configuration": {
+			"title": "Extensão mínima",
+			"properties": {
+				"caracterizacao.atraso.atrasoEmMs": {
+					"type": "number",
+					"default": 100
+				},
+				"caracterizacao.mensagem.modelo": {
+					"type": "string",
+					"default": "$mensagem"
+				},
+				"caracterizacao.exclusao.fontes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": []
+				}
+			}
+		}
+	}
 }
