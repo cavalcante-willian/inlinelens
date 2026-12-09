@@ -1,4 +1,3 @@
-import { observarMudancaDeDiagnosticos } from '@/adaptadores/vscode/eventos/observarMudancaDeDiagnosticos';
 import { listarDocumentosVisiveis } from '@/adaptadores/vscode/visibilidade/listarDocumentosVisiveis';
 import type { Descartavel } from '@/aplicacao/concorrencia/Descartavel';
 import type { FiltroDeAvisoRepetido } from '@/aplicacao/configuracao/FiltroDeAvisoRepetido';
@@ -8,10 +7,11 @@ import { carregarConfiguracaoDaExtensao } from './carregarConfiguracaoDaExtensao
 import { criarAtrasoDaExtensao } from './criarAtrasoDaExtensao';
 import { criarDecoracaoDaExtensao } from './criarDecoracaoDaExtensao';
 import { juntarDescartaveis } from './juntarDescartaveis';
+import { observarEditorDaExtensao } from './observarEditorDaExtensao';
 
 /**
- * Monta o que depende da configuração: lê a configuração, cria o desenho e o atraso, liga o observador dos
- * diagnósticos ao atraso e pede a primeira atualização dos documentos já visíveis.
+ * Monta o que depende da configuração: lê a configuração, cria o desenho e o atraso, liga o que o editor faz à
+ * atualização e pede a primeira atualização dos documentos já visíveis.
  *
  * A primeira atualização existe porque os diagnósticos que já estão no editor quando isto é montado não geram evento
  * nenhum. Ela passa pelo atraso, como qualquer outra, e por isso só desenha depois da espera. Montar de novo, depois de
@@ -27,13 +27,9 @@ export function montarAtualizacao(log: LogCriado, filtro: FiltroDeAvisoRepetido)
 	const carregada = carregarConfiguracaoDaExtensao(log, filtro);
 	const decoracao = criarDecoracaoDaExtensao(log);
 	const atraso = criarAtrasoDaExtensao(carregada, decoracao, log);
-	const observador = observarMudancaDeDiagnosticos({
-		estrategia: atraso.estrategia,
-		registradorDeAviso: log.registradorDeAviso,
-		registradorDeErro: log.registradorDeErro,
-	});
+	const observadores = observarEditorDaExtensao(atraso, decoracao, log);
 
 	atraso.estrategia.aoMudarDiagnosticos(listarDocumentosVisiveis(log.registradorDeAviso));
 
-	return juntarDescartaveis([decoracao.descartavel, atraso.descartavel, observador]);
+	return juntarDescartaveis([decoracao.descartavel, atraso.descartavel, observadores]);
 }
