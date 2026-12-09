@@ -455,6 +455,13 @@ composição e injetado onde é usado, de uma de duas formas:
   um `Map`) e cada comportamento é uma função em arquivo próprio, que recebe a
   memória. Uma classe com dois métodos teria duas razões para mudar.
 
+O estado que uma função atualiza é feito de **coleções mudadas por método**
+(`Map`, `Set`: `set`, `add`, `clear`), e não de campos reatribuídos: o ESLint
+proíbe atribuir uma propriedade de um parâmetro (`no-param-reassign`), e um
+estado que só se muda por método deixa claro, no tipo, o que é o dado
+compartilhado. Onde o dado é "zero ou um" (o temporizador de um atraso), é um
+`Set` que guarda no máximo um elemento.
+
 Proibido no nível de módulo:
 
 - `let` exportado ou mutado (`export let configuracao`).
