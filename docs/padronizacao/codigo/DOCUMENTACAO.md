@@ -215,25 +215,32 @@ export interface FonteDeDiagnosticos {
 
 A classe descreve **propósito e invariantes**. O construtor descreve o
 contrato de criação — o que cada dependência representa e quem é dona
-dela.
+dela — com um `@param nome - descrição` para cada parâmetro. Um construtor
+com o bloco vazio, ou com `@param` sem descrição, não é documentação (o
+conserto automático do editor o insere, e ele deve ser preenchido).
 
 ```typescript
 /**
- * Orquestra a atualização das decorações de um editor: lê os diagnósticos,
- * aplica as regras de exclusão e entrega ao adaptador o que deve ser
- * desenhado.
+ * Mostra as decorações de um documento no editor, com um tipo de decoração
+ * por severidade.
  *
- * Não desenha nada diretamente — recebe uma {@link FonteDeDiagnosticos} e
- * um {@link DesenhistaDeDecoracoes} injetados. Construída uma única vez em
- * `extensao.ts`, nunca instanciada ad-hoc por chamador individual.
+ * É dono dos tipos de decoração do editor e os libera no `dispose()`. Não
+ * decide o que desenhar — recebe a lista pronta. Criado uma única vez pela
+ * composição, nunca instanciado ad-hoc por um chamador individual.
  */
-export class AtualizarDecoracoes {
-	constructor(
-		private readonly fonte: FonteDeDiagnosticos,
-		private readonly desenhista: DesenhistaDeDecoracoes,
-	) {}
+export class DesenhistaDeDecoracoesDoEditor implements DesenhistaDeDecoracoes, Descartavel {
+	/**
+	 * Cria o desenhista com a fábrica dos tipos de decoração.
+	 *
+	 * @param criarTipo - cria o tipo de decoração de uma severidade, uma vez; o desenhista o possui e o libera
+	 */
+	constructor(private readonly criarTipo: (severidade: Severidade) => TextEditorDecorationType) {}
 }
 ```
+
+Um caso de uso sem estado não é classe: é uma função, e quem documenta o
+contrato de criação é a interface das dependências
+(`DependenciasDeCarregarConfiguracao`), com um comentário por campo.
 
 ### Função/Método
 
