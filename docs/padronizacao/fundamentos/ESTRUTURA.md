@@ -52,7 +52,7 @@ inlinelens/
 │   ├── aplicacao/             # APLICAÇÃO — casos de uso e portas (`README.md` na camada)
 │   ├── adaptadores/           # ADAPTADORES — implementam as portas, falam com o editor (`README.md` na camada)
 │   ├── composicao/            # COMPOSIÇÃO — fábricas que ligam portas a adaptadores (`README.md` na camada)
-│   └── extensao.ts            # PONTO DE ENTRADA — `activate`/`deactivate`, só chama a composição
+│   └── extensao.ts            # PONTO DE ENTRADA — `activate`, só chama a composição
 ├── teste/                     # TODOS os testes, fakes e fixtures — ao lado de `src/`, nunca dentro dela
 ├── img/                       # recursos estáticos distribuídos (ícones da gutter)
 ├── docs/                      # esta documentação de padronização
@@ -71,9 +71,11 @@ inlinelens/
 └── README.md
 ```
 
-`activate` e `deactivate` são os dois únicos identificadores em inglês do
-ponto de entrada: o editor exige esses nomes exatos na exportação do
-módulo (nome de API — ver [`NOMENCLATURA.md`](../codigo/NOMENCLATURA.md)).
+`activate` é o único identificador em inglês do ponto de entrada: o editor
+exige esse nome exato na exportação do módulo (nome de API — ver
+[`NOMENCLATURA.md`](../codigo/NOMENCLATURA.md)). A extensão não exporta
+`deactivate` enquanto não tiver nada a fazer ao desativar: o que ela monta
+fica em `contexto.subscriptions`, que o editor libera.
 
 `tools/`, `docs/` e `teste/` não entram no pacote distribuído (ver
 `.vscodeignore` em [`qualidade/BUILD.md`](../qualidade/BUILD.md)).
@@ -369,7 +371,7 @@ src/composicao/                         # COMPOSIÇÃO — escolhe, uma única v
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 └── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
 
-src/extensao.ts                         # PONTO DE ENTRADA — `activate` monta e registra; `deactivate` descarta
+src/extensao.ts                         # PONTO DE ENTRADA — `activate` monta e registra em `subscriptions`
 ```
 
 ### Regra de dependência
