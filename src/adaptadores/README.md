@@ -70,6 +70,17 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   `ConfiguracaoRecusadaPeloEditor`, sem um `try/catch`, porque a promessa da gravação trata os dois desfechos. Um valor
   atual que não é uma lista de textos **recusa** a operação em vez de ser sobrescrito, e a causa da rejeição vai em
   texto (`descreverCausaDaRecusa`), para o log.
+- **`criarDesenhistaDeDecoracoesDoEditor`** (em `vscode/decoracao/`): a implementação de `DesenhistaDeDecoracoes`, e
+  **dono dos quatro tipos de decoração**, um por severidade, criados uma vez (o editor não os libera sozinho). Devolve
+  um `DesenhistaCriado`: o `desenhista`, que a aplicação usa, e o `descartavel`, que libera os tipos. Como
+  `setDecorations` é do editor, e não do documento, cada `desenhar` percorre os editores visíveis do documento
+  (`editoresDoDocumento`, pela forma textual do endereço, e não por referência), e em cada um
+  `aplicarDecoracoesNoEditor` faz uma chamada por severidade, **sempre as quatro**: a lista vazia é o que limpa o que
+  o tipo mostrava. O que não varia de problema para problema (a linha inteira realçada e a cor da mensagem) fica no
+  tipo, criado uma vez; as opções de instância só levam o texto e a margem, e são **omitidas**, e não esvaziadas,
+  quando não há mensagem, porque o editor cria um estilo para cada combinação distinta. As peças que não dependem da
+  classe do editor recebem o intervalo e o editor por estrutura, e rodam em Node. Um documento sem editor visível não
+  recebe nada.
 
 ## Estrutura
 
@@ -91,6 +102,23 @@ adaptadores/
 │   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 ├── vscode/
+│   ├── decoracao/
+│   │   ├── agruparDecoracoesPorSeveridade.ts       # um grupo por severidade; as quatro sempre, vazias limpam o tipo
+│   │   ├── aplicarDecoracoesNoEditor.ts            # uma chamada de setDecorations por severidade, sempre as quatro
+│   │   ├── criarDesenhistaDeDecoracoesDoEditor.ts  # implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
+│   │   ├── criarIntervaloDaLinha.ts                # o intervalo vazio no começo da linha, do editor
+│   │   ├── criarTipoDeDecoracao.ts                 # o tipo de uma severidade: linha inteira e mensagem, cores do tema
+│   │   ├── criarTiposDeDecoracao.ts                # os quatro tipos, um por severidade
+│   │   ├── DesenhistaCriado.ts                     # o desenhista e o descartável que libera os tipos
+│   │   ├── editoresDoDocumento.ts                  # os editores visíveis de um documento, pela forma textual
+│   │   ├── EditorDeDecoracoes.ts                   # só o setDecorations de um editor, por estrutura
+│   │   ├── IDS_DE_COR_DO_TEMA.ts                   # as cores do tema de cada severidade (provisório)
+│   │   ├── montarOpcaoDeDecoracao.ts               # o intervalo e, só com mensagem, as opções de instância
+│   │   ├── montarOpcoesDoGrupo.ts                  # uma opção por decoração, na ordem de entrada
+│   │   ├── montarRenderOptionsDaMensagem.ts        # o texto e, só quando existe, a margem
+│   │   ├── OpcaoDeDecoracao.ts                     # o formato de uma decoração, com o intervalo como parâmetro
+│   │   ├── RenderOptionsDaMensagem.ts              # o formato das opções de instância da mensagem
+│   │   └── SEVERIDADES_DESENHADAS.ts               # as quatro severidades, da mais grave para a menos grave
 │   ├── configuracao/
 │   │   ├── acrescentarRegraNaListaDeExclusao.ts    # a lista atual + a regra → a lista nova; valor inválido recusa
 │   │   ├── criarEscritorDeConfiguracaoDoEditor.ts  # implementa EscritorDeConfiguracao; orquestra os três passos
@@ -174,7 +202,9 @@ teste/unitario/adaptadores/
         └── normalizarDocumento.teste.ts
 ```
 
-Também em `teste/unitario/adaptadores/vscode/`: `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
+Também em `teste/unitario/adaptadores/vscode/`: `decoracao/` (`agruparDecoracoesPorSeveridade`,
+`aplicarDecoracoesNoEditor`, `IDS_DE_COR_DO_TEMA`, `montarOpcaoDeDecoracao`, `montarOpcoesDoGrupo` e
+`montarRenderOptionsDaMensagem`), `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
 `configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
 `eventos/listarDocumentosDoEvento.teste.ts` e `fronteira/protegerCallbackDoEditor.teste.ts`.
 
@@ -187,8 +217,8 @@ pnpm exec vitest run teste/unitario/adaptadores
 ### Cobertura
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
-os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/` e as duas de
-`vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
+os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, as sete de
+`vscode/decoracao/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
 de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o
 de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em
 Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca
@@ -209,6 +239,10 @@ entra.
 | `acrescentarRegraNaListaDeExclusao` | `acrescentarRegraNaListaDeExclusao.teste.ts` (lista ausente, lista atual com a regra no fim, lista vazia, a recebida não é alterada, e o valor que não é lista de textos recusa) |
 | `descreverCausaDaRecusa` | `descreverCausaDaRecusa.teste.ts` (a mensagem de um `Error`, o próprio texto, e qualquer outro valor em texto) |
 | `lerFontesGravadasPeloUsuario` | `lerFontesGravadasPeloUsuario.teste.ts` (pede `exclusao.fontes`, devolve só o `globalValue`, ignora os outros escopos, devolve o valor como o usuário o deixou, e `undefined` sem valor ou sem a opção) |
+| `agruparDecoracoesPorSeveridade`, `montarRenderOptionsDaMensagem` | os dois `*.teste.ts` (as quatro severidades sempre, vazias quando sem decoração, ordem de entrada mantida; o texto sempre e a margem só quando existe, com `toStrictEqual`, que distingue campo ausente de `undefined`) |
+| `montarOpcaoDeDecoracao`, `montarOpcoesDoGrupo` | os dois `*.teste.ts` (`renderOptions` omitido sem texto, mesmo com margem; só o texto, ou texto e margem; o intervalo recebido, sem cópia; uma opção por decoração, na ordem, com o intervalo da própria linha) |
+| `aplicarDecoracoesNoEditor` | `aplicarDecoracoesNoEditor.teste.ts` (as quatro chamadas na ordem da mais grave para a menos grave, a lista vazia limpa, cada tipo só recebe a sua severidade, nada passa de uma aplicação para a seguinte) |
+| `SEVERIDADES_DESENHADAS`, `IDS_DE_COR_DO_TEMA` | `IDS_DE_COR_DO_TEMA.teste.ts` (as quatro severidades na ordem, uma entrada por severidade, cor de texto própria e não vazia, só a `dica` sem cor de realce) |
 | `protegerCallbackDoEditor` | `protegerCallbackDoEditor.teste.ts` (roda na hora com os argumentos, sucesso não aciona `aoFalhar`, o que lança e a rejeição assíncrona chegam com a causa, sem lançar) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
@@ -216,14 +250,18 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 | Peça sem teste próprio | Coberta junto de | Por quê |
 |---|---|---|
 | `EstadoDoAtraso`, `AtrasoCriado` | `criarAtrasoComDebounce` e as funções do atraso | interfaces; o estado é exercitado por cada função, e o par por quem a fábrica devolve |
+| `RenderOptionsDaMensagem`, `OpcaoDeDecoracao`, `EditorDeDecoracoes` | `montarRenderOptionsDaMensagem`, `montarOpcaoDeDecoracao` e `aplicarDecoracoesNoEditor` | interfaces; cada formato é exercitado por quem o monta ou o consome |
 
 ### Ainda não existe
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **Os demais adaptadores que importam `vscode` em execução**: `DesenhistaDeDecoracoesDoEditor` (dono dos tipos de
-  decoração do editor), a notificação e o log em canal de saída. Cada um nasce com o seu teste de integração, em
-  `teste/integracao/suite/adaptadores/`.
+- **Os demais adaptadores que importam `vscode` em execução**: a notificação e o log em canal de saída. Cada um nasce
+  com o seu teste de integração, em `teste/integracao/suite/adaptadores/`.
+- **O desenho de verdade, visto**: o editor não oferece leitura das decorações, então nenhum teste vê o que aparece na
+  tela. As cores (`IDS_DE_COR_DO_TEMA`) são identificadores de cor do próprio tema, provisórios, e a verificação visual
+  manual ainda não foi feita. As cores próprias da extensão entram com o manifesto, e a escolha do usuário com o
+  arquivo de estilo.
 - **O manifesto da extensão** (`contributes.configuration`) e o teste de coerência dele com `CONFIGURACAO_PADRAO`: o
   leitor lê a seção que o manifesto registra, e hoje só a extensão mínima dos testes registra uma.
 - **Ligar tudo**: o leitor, o escritor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual
@@ -242,3 +280,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#6` | O observador de mudança de diagnósticos (`observarMudancaDeDiagnosticos`) e a fronteira de callback do editor (`protegerCallbackDoEditor`). |
 | `#7` | O leitor de configuração (`criarLeitorDeConfiguracaoDoEditor`). |
 | `#8` | O escritor de configuração (`criarEscritorDeConfiguracaoDoEditor`), que grava no escopo do usuário e converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`. |
+| `#9` | O desenhista de decorações (`criarDesenhistaDeDecoracoesDoEditor`), dono dos quatro tipos de decoração. |
