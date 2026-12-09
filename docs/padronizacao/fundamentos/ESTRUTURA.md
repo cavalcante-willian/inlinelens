@@ -280,6 +280,23 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
 │   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 └── vscode/                             #   tudo que importa `vscode` mora aqui
+    ├── decoracao/
+    │   ├── agruparDecoracoesPorSeveridade.ts       # um grupo por severidade; as quatro sempre, vazias limpam o tipo
+    │   ├── aplicarDecoracoesNoEditor.ts            # uma chamada de setDecorations por severidade, sempre as quatro
+    │   ├── criarDesenhistaDeDecoracoesDoEditor.ts  # implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
+    │   ├── criarIntervaloDaLinha.ts                # o intervalo vazio no começo da linha, do editor
+    │   ├── criarTipoDeDecoracao.ts                 # o tipo de uma severidade: linha inteira e mensagem, cores do tema
+    │   ├── criarTiposDeDecoracao.ts                # os quatro tipos, um por severidade
+    │   ├── DesenhistaCriado.ts                     # o desenhista e o descartável que libera os tipos
+    │   ├── editoresDoDocumento.ts                  # os editores visíveis de um documento, pela forma textual
+    │   ├── EditorDeDecoracoes.ts                   # só o setDecorations de um editor, por estrutura
+    │   ├── IDS_DE_COR_DO_TEMA.ts                   # as cores do tema de cada severidade (provisório)
+    │   ├── montarOpcaoDeDecoracao.ts               # o intervalo e, só com mensagem, as opções de instância
+    │   ├── montarOpcoesDoGrupo.ts                  # uma opção por decoração, na ordem de entrada
+    │   ├── montarRenderOptionsDaMensagem.ts        # o texto e, só quando existe, a margem
+    │   ├── OpcaoDeDecoracao.ts                     # o formato de uma decoração, com o intervalo como parâmetro
+    │   ├── RenderOptionsDaMensagem.ts              # o formato das opções de instância da mensagem
+    │   └── SEVERIDADES_DESENHADAS.ts               # as quatro severidades, da mais grave para a menos grave
     ├── configuracao/
     │   ├── acrescentarRegraNaListaDeExclusao.ts    # a lista atual + a regra → a lista nova; valor inválido recusa
     │   ├── criarEscritorDeConfiguracaoDoEditor.ts  # implementa EscritorDeConfiguracao; orquestra os três passos
@@ -307,10 +324,7 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
 
 # O que falta de adaptadores, como esboço:
 src/adaptadores/vscode/
-│   ├── decoracao/
-│   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
-│   │   ├── criarTiposDeDecoracao.ts
-│   │   └── tema/                            # cores e estilos do tema do editor
+│   ├── decoracao/                           #   existe (acima); falta a pasta tema/, com as cores próprias e o estilo
 │   ├── gutter/                              # ícones na margem lateral
 │   ├── barra_de_status/
 │   ├── hover/                               # dica ao passar o ponteiro
@@ -498,6 +512,7 @@ teste/
     ├── extensao_minima/                 #   extensão sem código: carrega o executor e registra as opções `caracterizacao.*`
     ├── suite/
     │   ├── adaptadores/                 #   cada adaptador que importa `vscode`, verificado contra o editor
+    │   │   ├── DesenhistaDeDecoracoesDoEditor.teste.ts  # acha os editores do documento; o editor aceita o que é enviado
     │   │   ├── EscritorDeConfiguracaoDoEditor.teste.ts  # grava no escopo do usuário; relê; não sobrescreve; rejeição
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
