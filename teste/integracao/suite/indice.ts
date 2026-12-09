@@ -5,12 +5,15 @@ import Mocha from 'mocha';
 import { executarMocha } from '@teste/integracao/suporte/executarMocha';
 import { listarArquivosDeTeste } from '@teste/integracao/suporte/listarArquivosDeTeste';
 
-/** As pastas com testes: `api` caracteriza o editor, e `adaptadores` verifica os adaptadores contra ele. */
-const PASTAS_DE_TESTE: readonly string[] = ['api', 'adaptadores'];
+/**
+ * As pastas com testes: `api` caracteriza o editor, `adaptadores` verifica os adaptadores contra ele, e `composicao`
+ * verifica a montagem da extensão.
+ */
+const PASTAS_DE_TESTE: readonly string[] = ['api', 'adaptadores', 'composicao'];
 
 /**
- * A entrada que o editor chama dentro do processo dele: monta o Mocha com os testes de `api/` e de `adaptadores/`, e
- * os executa.
+ * A entrada que o editor chama dentro do processo dele: monta o Mocha com os testes de `api/`, de `adaptadores/` e de
+ * `composicao/`, e os executa.
  *
  * O editor carrega este arquivo pelo `extensionTestsPath` e chama `run`. A promessa devolvida se resolve quando todos
  * os testes passam, e é rejeitada quando algum falha.

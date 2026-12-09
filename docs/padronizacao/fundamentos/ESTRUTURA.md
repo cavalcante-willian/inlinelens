@@ -340,6 +340,7 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     ├── visibilidade/
     │   ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
     │   ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
+    │   ├── listarDocumentosVisiveis.ts             # os documentos dos editores visíveis agora
     │   └── reunirAreaVisivel.ts                    # a menor área contínua que contém o que os editores mostram
     └── (o restante, abaixo, ainda não existe)
 
@@ -355,9 +356,18 @@ src/adaptadores/vscode/
 │   └── (o log já existe, acima)
 
 src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
-├── criarEstrategiaDeAtraso.ts
-├── criarFonteDeDiagnosticos.ts
-└── criarRegistrador.ts                 #   cada fábrica só é chamada por extensao.ts
+├── atualizarDocumentosVisiveis.ts          # atualiza só os documentos que têm área visível
+├── carregarConfiguracaoDaExtensao.ts       # o leitor da seção, o aviso pela janela e o filtro novo
+├── criarAtrasoDaExtensao.ts                # o atraso, que atualiza os visíveis e protege a falha
+├── criarDecoracaoDaExtensao.ts             # fonte, desenhista e as duas memórias
+├── criarLogDaExtensao.ts                   # o canal de log e um registrador por nível
+├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
+├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
+├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
+├── LogCriado.ts                            # os registradores e o descartável do canal
+├── montarExtensao.ts                       # a ordem das partes e a primeira atualização
+├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
+└── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
 
 src/extensao.ts                         # PONTO DE ENTRADA — `activate` monta e registra; `deactivate` descarta
 ```
