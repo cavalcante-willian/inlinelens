@@ -328,9 +328,9 @@ Registrado para quem mexer na camada não achar que foi esquecido:
   arquivo de estilo.
 - **Os comandos do manifesto** (`contributes.commands`): o manifesto já registra a seção `inlinelens` de configuração,
   que o leitor lê, mas ainda não declara nenhum comando.
-- **Ativar a extensão**: `montarExtensao` (em `composicao/`) liga o leitor, o observador, a fonte, o atraso e o
-  desenhista, mas quem a chama é `extensao.ts`, que ainda não existe. O escritor também não é ligado: o único caso de
-  uso que o usa, `excluirProblema`, espera o comando.
+- **O escritor na extensão**: `montarExtensao` (em `composicao/`), que `extensao.ts` chama ao ativar, liga o leitor, o
+  observador, a fonte, o atraso e o desenhista. O escritor não é ligado: o único caso de uso que o usa,
+  `excluirProblema`, espera o comando.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.

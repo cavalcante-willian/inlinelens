@@ -29,7 +29,9 @@ log) é mudar este pacote e nenhum caso de uso.
 
 ## Estrutura
 
-Um item público por arquivo, e cada arquivo com uma razão para mudar, como nas outras camadas.
+Um item público por arquivo, e cada arquivo com uma razão para mudar, como nas outras camadas. Quem chama
+`montarExtensao` é `src/extensao.ts`, o ponto de entrada: `activate` guarda o descartável dela em
+`contexto.subscriptions`, que o editor libera ao desativar, e por isso a extensão não exporta `deactivate`.
 
 ```text
 composicao/
@@ -54,11 +56,13 @@ composicao/
 (`teste/unitario/composicao/`). `montarExtensao` importa `vscode` em execução, então fica fora do gate e é verificada
 dentro do editor (`teste/integracao/suite/composicao/MontagemDaExtensao.teste.ts`): o canal e a carga da configuração
 são registrados, o caminho de uma mudança de diagnósticos até o desenho roda sem registrar falha, e desmontar não
-lança. O editor não oferece leitura das decorações, então o que aparece na tela **não** é provado por teste.
+lança. `AtivacaoDaExtensao.teste.ts` chama `activate`, como o editor o chama, e confere que ele registra um recurso no
+contexto e monta a extensão. Esses testes rodam a extensão mínima, que não registra a seção `inlinelens`: carregar a
+extensão real, com o manifesto e o pacote empacotado, ainda não é automatizado. O editor não oferece leitura das
+decorações, então o que aparece na tela **não** é provado por teste.
 
 ### Ainda não existe
 
-- **`extensao.ts`** (`activate` e `deactivate`): quem chama `montarExtensao` e guarda o resultado.
 - **Reação a mudanças**: recarregar a configuração, rolagem, troca de editores e fechamento de documento. A atualização
   só roda quando os diagnósticos mudam, e depois da ativação.
 - **O comando de excluir um problema**, que usa o escritor de configuração.
@@ -68,3 +72,4 @@ lança. O editor não oferece leitura das decorações, então o que aparece na 
 | PR | Mudança no contrato desta camada |
 |---|---|
 | `#14` | Cria a camada, com `montarExtensao` e as duas peças puras de que ela precisa. |
+| `#15` | Sem mudança de código nesta camada: o ponto de entrada (`src/extensao.ts`) passa a chamar `montarExtensao`. |
