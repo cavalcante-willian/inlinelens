@@ -6,6 +6,7 @@ import { NOME_DO_CANAL_DE_LOG } from '@/composicao/NOME_DO_CANAL_DE_LOG';
 import { montarExtensao } from '@/composicao/montarExtensao';
 
 import { abrirDocumentoDoEspaco } from '@teste/integracao/suporte/abrirDocumentoDoEspaco';
+import { abrirDocumentoPeloEditor } from '@teste/integracao/suporte/abrirDocumentoPeloEditor';
 import { fecharTodosOsEditores } from '@teste/integracao/suporte/fecharTodosOsEditores';
 import { lerLinhasDoLogDoCanal } from '@teste/integracao/suporte/lerLinhasDoLogDoCanal';
 import { pausar } from '@teste/integracao/suporte/pausar';
@@ -19,6 +20,17 @@ import { pausar } from '@teste/integracao/suporte/pausar';
  */
 function ehAvisoDaSecaoAusente(linha: string): boolean {
 	return linha.includes('Valor de configuração ignorado') && linha.includes('configuracaoMalFormada');
+}
+
+/**
+ * Lista as linhas do log da extensão que registram uma falha: todo erro, e todo aviso que não seja o da seção ausente.
+ *
+ * @returns as linhas de falha, vazia quando o log não registra nenhuma
+ */
+function listarFalhasDoLog(): readonly string[] {
+	return lerLinhasDoLogDoCanal(NOME_DO_CANAL_DE_LOG).filter(
+		linha => linha.includes('[error]') || (linha.includes('[warning]') && !ehAvisoDaSecaoAusente(linha)),
+	);
 }
 
 /**
@@ -59,14 +71,22 @@ describe('MontagemDaExtensao', () => {
 		colecao.dispose();
 		montagem.dispose();
 
-		const linhas = lerLinhasDoLogDoCanal(NOME_DO_CANAL_DE_LOG);
+		assert.deepEqual(listarFalhasDoLog(), []);
+	});
 
-		assert.deepEqual(
-			linhas.filter(
-				linha => linha.includes('[error]') || (linha.includes('[warning]') && !ehAvisoDaSecaoAusente(linha)),
-			),
-			[],
-		);
+	/**
+	 * Abrir um documento, fechá-lo e deixar o conjunto de editores mudar passa pelos observadores de editores visíveis
+	 * e de fechamento. O efeito na memória não é legível, então se prova só que nenhuma falha foi registrada.
+	 */
+	it('reage à mudança dos editores e ao fechamento de um documento sem registrar falha', async () => {
+		const montagem = montarExtensao();
+		await abrirDocumentoPeloEditor('fechamento.txt');
+		await pausar(400);
+		await fecharTodosOsEditores();
+		await pausar(800);
+		montagem.dispose();
+
+		assert.deepEqual(listarFalhasDoLog(), []);
 	});
 
 	/** Desmontar libera tudo sem lançar. */

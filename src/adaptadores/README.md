@@ -56,6 +56,15 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   por `protegerCallbackDoEditor`: uma falha de quem reage vai ao log de erro e o observador continua ativo. Recebe as
   dependências (`DependenciasDoObservadorDeConfiguracao`: a seção, o `aoMudar` e a porta de erro) e devolve um
   `Descartavel`. Importa `vscode` em execução, então fica fora do gate e é provado no editor.
+- **`observarRolagemDoEditor`**, **`observarMudancaDeEditoresVisiveis`** e **`observarFechamentoDeDocumento`** (em
+  `vscode/eventos/`): três observadores, cada um com as suas dependências em arquivo próprio, que só traduzem o evento
+  e passam por `protegerCallbackDoEditor`. O primeiro escuta `onDidChangeTextEditorVisibleRanges` e avisa a
+  `EstrategiaDeAtraso` do documento rolado (a mesma dos diagnósticos, que funde a rolagem contínua). O segundo escuta
+  `onDidChangeVisibleTextEditors` e chama `aoMudar` sem argumento: um editor que aparece, some ou é dividido começa sem
+  decorações, e o que fazer com isso é de quem reage. O terceiro escuta `onDidCloseTextDocument` e entrega a `aoFechar`
+  o documento na forma textual (`listarDocumentosDoEvento`). Um documento aberto por `workspace.openTextDocument` **não
+  fecha** quando os editores dele fecham (catálogo em `runtime/VSCODE.md`), então para a extensão ele segue aberto.
+  Importam `vscode` em execução, ficam fora do gate e são provados no editor.
 - **`protegerCallbackDoEditor`** (em `vscode/fronteira/`): o único `catch` que **não** converte a falha numa variante,
   porque, nesse ponto, ela é um defeito. Envolve o que o editor chama: a operação roda na hora, e o que ela lança ou
   rejeita chega a `aoFalhar` com a causa original, sem atravessar para o editor e sem virar um estado "normal". No
@@ -173,9 +182,15 @@ adaptadores/
 │   ├── eventos/
 │   │   ├── DependenciasDoObservadorDeConfiguracao.ts  # a seção, o que fazer ao mudar e a porta de erro
 │   │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
+│   │   ├── DependenciasDoObservadorDeEditoresVisiveis.ts  # o que fazer ao mudar e a porta de erro
+│   │   ├── DependenciasDoObservadorDeFechamento.ts  # o que fazer com o documento fechado e as portas
+│   │   ├── DependenciasDoObservadorDeRolagem.ts    # a estratégia e as portas de aviso e de erro
 │   │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+│   │   ├── observarFechamentoDeDocumento.ts        # escuta o fechamento e entrega o documento fechado
 │   │   ├── observarMudancaDeConfiguracao.ts        # escuta o evento e avisa quando a seção da extensão muda
-│   │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
+│   │   ├── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
+│   │   ├── observarMudancaDeEditoresVisiveis.ts    # escuta o conjunto de editores visíveis e avisa que mudou
+│   │   └── observarRolagemDoEditor.ts              # escuta a rolagem e avisa a estratégia do documento rolado
 │   ├── fronteira/
 │   │   └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
 │   ├── log/
@@ -359,3 +374,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#13` | A leitura da área visível de um documento (`lerAreaVisivelDoDocumento` e `reunirAreaVisivel`), que o pedido de atualização das decorações carrega. |
 | `#14` | A lista dos documentos dos editores visíveis (`listarDocumentosVisiveis`), para a primeira atualização na ativação. |
 | `#16` | O observador de mudança de configuração (`observarMudancaDeConfiguracao`), para recarregar a extensão quando a seção dela muda. |
+| `#17` | Os observadores de rolagem, de mudança dos editores visíveis e de fechamento de documento (`observarRolagemDoEditor`, `observarMudancaDeEditoresVisiveis` e `observarFechamentoDeDocumento`). |

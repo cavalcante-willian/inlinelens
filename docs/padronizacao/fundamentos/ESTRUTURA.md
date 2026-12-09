@@ -319,9 +319,15 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     ├── eventos/                                    # um arquivo por observador de evento do editor
     │   ├── DependenciasDoObservadorDeConfiguracao.ts  # a seção, o que fazer ao mudar e a porta de erro
     │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
+    │   ├── DependenciasDoObservadorDeEditoresVisiveis.ts  # o que fazer ao mudar e a porta de erro
+    │   ├── DependenciasDoObservadorDeFechamento.ts  # o que fazer com o documento fechado e as portas
+    │   ├── DependenciasDoObservadorDeRolagem.ts    # a estratégia e as portas de aviso e de erro
     │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+    │   ├── observarFechamentoDeDocumento.ts        # escuta o fechamento e entrega o documento fechado
     │   ├── observarMudancaDeConfiguracao.ts        # escuta o evento e avisa quando a seção da extensão muda
-    │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
+    │   ├── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
+    │   ├── observarMudancaDeEditoresVisiveis.ts    # escuta o conjunto de editores visíveis e avisa que mudou
+    │   └── observarRolagemDoEditor.ts              # escuta a rolagem e avisa a estratégia do documento rolado
     ├── fronteira/
     │   └── protegerCallbackDoEditor.ts             # único catch que não converte para variante — ver ERROS.md
     ├── log/
@@ -367,11 +373,16 @@ src/composicao/                         # COMPOSIÇÃO — escolhe, uma única v
 ├── criarLogDaExtensao.ts                   # o canal de log e um registrador por nível
 ├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
 ├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
+├── DependenciasDeReagirAEditoresVisiveis.ts  # a memória, a estratégia e a leitura dos visíveis
+├── DependenciasDeReagirAoFechamento.ts     # as duas memórias de que o documento fechado é esquecido
 ├── criarReiniciavel.ts                     # monta um recurso e o monta de novo, liberando o anterior antes
 ├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
 ├── LogCriado.ts                            # os registradores e o descartável do canal
-├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observador
+├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observadores
 ├── montarExtensao.ts                       # o log e o filtro de aviso, e a remontagem ao mudar a configuração
+├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
+├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
+├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 └── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
@@ -560,6 +571,10 @@ teste/
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
     │   │   ├── NotificadoresNoEditor.teste.ts          # com o window de verdade, as chamadas voltam na hora
+    │   │   ├── observarFechamentoDeDocumento.teste.ts  # entrega o documento fechado; falha registrada; descartar para
+    │   │   ├── observarMudancaDeConfiguracao.teste.ts  # avisa só da seção observada; falha registrada; descartar para
+    │   │   ├── observarMudancaDeEditoresVisiveis.teste.ts  # avisa ao aparecer e ao sumir um editor; falha registrada
+    │   │   ├── observarRolagemDoEditor.teste.ts        # rolar avisa a estratégia com o documento; falha registrada
     │   │   ├── RegistradoresNoCanalDeSaida.teste.ts    # as três portas num canal de verdade, lido do arquivo dele
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
@@ -568,6 +583,7 @@ teste/
     │   │   ├── CanalDeLog.teste.ts                # canal tipo log: arquivo, níveis, pilha só como argumento principal
     │   │   ├── CodigoDoDiagnostico.teste.ts       # Diagnostic.code: texto, número, objeto ou nenhum
     │   │   ├── ColunaDoEditor.teste.ts            # viewColumn: primeira coluna, ou undefined na diferença
+    │   │   ├── FechamentoDeDocumento.teste.ts     # fecha o aberto por vscode.open; não fecha o de openTextDocument
     │   │   ├── ComandosEmbutidos.teste.ts         # os comandos embutidos usados existem
     │   │   ├── Configuracao.teste.ts              # get da seção: grupos aninhados, padrões; gravação não registrada rejeita
     │   │   ├── Decoracoes.teste.ts                # sem leitura de decorações; tipo liberado não lança

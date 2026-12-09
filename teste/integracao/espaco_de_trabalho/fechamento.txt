@@ -1,0 +1,2 @@
+arquivo só dos testes de fechamento de documento
+nenhum outro teste o abre por workspace.openTextDocument

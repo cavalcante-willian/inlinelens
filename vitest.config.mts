@@ -55,6 +55,8 @@ export default defineConfig({
 				'src/composicao/atualizarDocumentosVisiveis.ts',
 				'src/composicao/criarReiniciavel.ts',
 				'src/composicao/juntarDescartaveis.ts',
+				'src/composicao/reagirAEditoresVisiveis.ts',
+				'src/composicao/reagirAoFechamentoDoDocumento.ts',
 			],
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',
