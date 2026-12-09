@@ -230,8 +230,10 @@ que recebem o diagnóstico por estrutura e não por classe), mais
 `vscode/decoracao` (que recebem o editor e o intervalo por estrutura), as duas
 de `vscode/notificacao` (que recebem a janela por estrutura), as oito de
 `vscode/log` (que recebem o canal por estrutura),
-`vscode/eventos/listarDocumentosDoEvento` e
-`vscode/fronteira/protegerCallbackDoEditor`. O
+`vscode/eventos/listarDocumentosDoEvento`,
+`vscode/fronteira/protegerCallbackDoEditor`,
+`vscode/visibilidade/reunirAreaVisivel` e as duas peças puras de
+`composicao/` (`atualizarDocumentosVisiveis` e `juntarDescartaveis`). O
 argumento acima não vale para elas, porque o teste roda em Node e prova o
 comportamento, e sem o gate uma peça pura perderia cobertura sem ninguém
 notar. A lista está em `vitest.config.mts`, por nome de arquivo: um arquivo

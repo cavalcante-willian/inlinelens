@@ -106,6 +106,9 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   dobrados, um trecho a mais custa pouco, e um a menos deixaria um editor sem mensagem. As linhas passam por
   `lerLinha`. Um documento sem editor visível, ou com uma linha inválida, não tem área (`undefined`), e quem chama
   não tem o que desenhar. `reunirAreaVisivel` recebe os editores por estrutura (`EditorComAreaVisivel`) e roda em Node.
+  `listarDocumentosVisiveis`, na mesma pasta, lista os documentos dos editores visíveis (reaproveita
+  `listarDocumentosDoEvento`, com o mesmo registro de endereço descartado): é com ela que a primeira atualização,
+  na ativação, sabe o que atualizar, já que os diagnósticos que o editor já tinha não geram evento.
 
 ## Estrutura
 
@@ -187,6 +190,7 @@ adaptadores/
 │   └── visibilidade/
 │       ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
 │       ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
+│       ├── listarDocumentosVisiveis.ts             # os documentos dos editores visíveis agora
 │       └── reunirAreaVisivel.ts                    # a menor área contínua que contém o que os editores mostram
 └── README.md
 ```
@@ -324,9 +328,9 @@ Registrado para quem mexer na camada não achar que foi esquecido:
   arquivo de estilo.
 - **Os comandos do manifesto** (`contributes.commands`): o manifesto já registra a seção `inlinelens` de configuração,
   que o leitor lê, mas ainda não declara nenhum comando.
-- **Ligar tudo**: o leitor, o escritor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual
-  adaptador cada porta recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador
-  ainda não é chamado por ninguém.
+- **Ativar a extensão**: `montarExtensao` (em `composicao/`) liga o leitor, o observador, a fonte, o atraso e o
+  desenhista, mas quem a chama é `extensao.ts`, que ainda não existe. O escritor também não é ligado: o único caso de
+  uso que o usa, `excluirProblema`, espera o comando.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
@@ -345,3 +349,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#11` | Os registradores de log de informação, aviso e erro, sobre um canal de saída do tipo log. Com ele, toda porta de `aplicacao` tem um adaptador. |
 | `#12` | Sem mudança de código nesta camada: o manifesto passa a registrar a seção `inlinelens` que o leitor e o escritor de configuração usam. |
 | `#13` | A leitura da área visível de um documento (`lerAreaVisivelDoDocumento` e `reunirAreaVisivel`), que o pedido de atualização das decorações carrega. |
+| `#14` | A lista dos documentos dos editores visíveis (`listarDocumentosVisiveis`), para a primeira atualização na ativação. |
