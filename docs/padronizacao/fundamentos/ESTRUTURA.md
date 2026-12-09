@@ -122,6 +122,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── Registro.ts                          # um objeto vindo de fora, de valores unknown
 │   └── ValorComErros.ts                     # um valor utilizável junto dos erros para obtê-lo
 ├── diagnostico/
+│   ├── acharDiagnosticoMaisGrave.ts         # o primeiro do grupo, que já vem ordenado por gravidade
 │   ├── agruparDiagnosticosPorLinha.ts       # um grupo por linha inicial, ordenado por gravidade
 │   ├── compararPorGravidade.ts              # o erro antes do aviso, o aviso antes da informação...
 │   ├── Diagnostico.ts                       # o diagnóstico do domínio, não o do editor
@@ -130,7 +131,12 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   └── Severidade.ts                        # erro, aviso, informação ou dica
 ├── erro/
 │   ├── ConfiguracaoMalFormada.ts            # a configuração inteira não é um objeto
+│   ├── ConfiguracaoRecusadaPeloEditor.ts    # o editor recusou gravar a configuração
+│   ├── DiagnosticoNaoExcluivel.ts           # o problema não dá uma regra de exclusão
+│   ├── DocumentoInvalido.ts                 # o valor não identifica um documento
 │   ├── ErroDeConfiguracao.ts                # a união de todos os erros de configuração
+│   ├── ErroDeEscrita.ts                     # a união dos erros de gravar a configuração
+│   ├── ErroDeExclusao.ts                    # a união dos erros de excluir um problema
 │   ├── ExclusaoSemFonte.ts                  # o texto não tem o nome da fonte
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
@@ -147,7 +153,9 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── lerExclusaoPorFonte.ts               # ler fonte ou fonte(codigo)
 │   ├── lerExclusaoPorMensagem.ts            # ler a exclusão por trecho; vazio é recusado
 │   ├── montarRegrasDeExclusao.ts            # as regras válidas e os erros das ignoradas
-│   └── RegraDeExclusao.ts                   # a interface: decide se um diagnóstico é escondido
+│   ├── montarTextoDeExclusao.ts             # o texto da regra que exclui um diagnóstico, conferido
+│   ├── RegraDeExclusao.ts                   # a interface: decide se um diagnóstico é escondido
+│   └── removerDiagnosticosExcluidos.ts      # tira os que alguma regra exclui, na mesma ordem
 ├── invariante/
 │   ├── garantirExaustivo.ts                 # fecha um switch: um valor fora da união lança
 │   ├── garantirPresente.ts                  # estreita um valor que nunca deveria faltar
@@ -163,6 +171,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── truncarMensagem.ts                   # corta em reticências por pontos de código
 │   └── ValoresDoModelo.ts                   # os valores que um modelo pode usar
 ├── resultado/
+│   ├── listarErroDoResultado.ts             # o erro numa lista de zero ou um item, para reagir só à falha
 │   ├── Resultado.ts                         # sucesso ou falha, como dado
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── transmutacao/
@@ -173,53 +182,91 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   └── Transmutacao.ts                      # se casa com o alvo, muda severidade ou estilo
 ├── valor/
 │   ├── converterLinhaParaExibicao.ts        # a única conversão para a base um
+│   ├── Documento.ts                         # a identidade de um documento, como texto normalizado
+│   ├── ehDocumentoValido.ts                 # um texto que não é vazio
 │   ├── ehLinhaValida.ts                     # inteiro maior ou igual a zero
+│   ├── lerDocumento.ts                      # o único ponto que fabrica um Documento
 │   ├── lerLinha.ts                          # o único ponto que fabrica uma Linha
 │   ├── Linha.ts                             # o número da linha, de base zero
 │   └── Marca.ts                             # o tipo de marca, para valores de mesma forma
+├── visibilidade/
+│   ├── AreaVisivel.ts                       # o trecho do documento que o usuário vê
+│   ├── estaNaAreaVisivel.ts                 # a linha está na área visível, com a folga
+│   ├── FOLGA_DA_AREA_VISIVEL.ts             # as linhas de folga acima e abaixo da área visível
+│   └── selecionarGruposComMensagem.ts       # quem recebe texto quando o teto de mensagens é ultrapassado
 └── README.md
 
-src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depende só de `dominio`
+src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depende só de `dominio`; o README.md descreve
 ├── atualizacao_decoracoes/
-│   ├── AtualizarDecoracoes.ts          #   caso de uso: lê diagnósticos, aplica regras, entrega ao desenhista
-│   ├── AtualizarDecoracoesDeTodosOsEditores.ts
-│   ├── LimparDecoracoes.ts
-│   └── SelecionarDiagnosticosVisiveis.ts #  limita ao que cabe na área visível
-├── navegacao_problemas/
-│   ├── IrParaProximoProblema.ts
-│   ├── IrParaProblemaAnterior.ts
-│   ├── lerArgumentosDeNavegacao.ts     #   unknown (vem de keybindings.json) → Resultado
-│   └── montarCicloDeProblemas.ts       #   ordena e remove paradas duplicadas
+│   ├── atualizarDecoracoes.ts                      # caso de uso: lê, exclui, agrupa e desenha só o que mudou
+│   ├── DependenciasDeAtualizarDecoracoes.ts        # a fonte, o desenhista, as memórias e o log de que ele precisa
+│   ├── DependenciasDeLimparDecoracoes.ts           # o desenhista e a memória de que limpar precisa
+│   ├── esquecerDecoracoesDoDocumento.ts            # libera a memória do documento que fecha
+│   ├── esquecerLimiteDoDocumento.ts                # libera a memória do limite do documento que fecha
+│   ├── filtrarAvisoDeLimite.ts                     # deixa passar o aviso só na transição para o limite
+│   ├── filtrarDecoracoesRepetidas.ts               # deixa passar as decorações só se mudaram
+│   ├── limparDecoracoes.ts                         # caso de uso: apaga as decorações de um documento
+│   ├── MemoriaDeDecoracoes.ts                      # o que cada documento já recebeu (só dado)
+│   ├── MemoriaDoLimiteDeMensagens.ts               # quais documentos já atingiram o limite (só dado)
+│   ├── montarDecoracaoDaLinha.ts                   # o realce na severidade do mais grave, e o texto
+│   ├── montarDecoracoesDoDocumento.ts              # uma decoração por linha com problema
+│   ├── montarTextoDaLinha.ts                       # o modelo aplicado ao mais grave, cortado no máximo
+│   ├── PedidoDeAtualizacao.ts                      # o documento, a área visível e a configuração vigente
+│   └── registrarLimiteDeMensagens.ts               # registra em info o limite atingido, uma vez
+├── navegacao_problemas/                            # (ainda não existe) ciclo ordenado, argumentos de keybindings.json
 ├── exclusao_problemas/
-│   └── ExcluirProblema.ts              #   grava a exclusão na configuração do usuário
+│   ├── erro/
+│   │   ├── descreverConfiguracaoRecusada.ts        # o texto do erro de gravação recusada
+│   │   ├── descreverDiagnosticoNaoExcluivel.ts     # o texto do erro de problema sem regra
+│   │   └── DESCRITORES_DE_ERRO_DE_EXCLUSAO.ts      # variante do erro → função que a descreve
+│   ├── adicionarExclusaoDoProblema.ts              # monta a regra e a grava pela fila de escritas
+│   ├── DependenciasDaGravacaoDeExclusao.ts         # o escritor e a fila de escritas
+│   ├── DependenciasDeExcluirProblema.ts            # a gravação, mais o log e a notificação de erro
+│   ├── descreverErroDeExclusao.ts                  # escolhe o texto pela variante do erro
+│   └── excluirProblema.ts                          # caso de uso: grava e, na falha, registra e avisa
 ├── configuracao/
-│   ├── CarregarConfiguracao.ts         #   lê pela porta, valida, devolve ConfiguracaoDaExtensao
-│   ├── RecarregarConfiguracao.ts       #   reaplica após o usuário alterar a configuração
-│   └── descreverErroDeConfiguracao.ts  #   erro tipado → texto em português para o usuário
-├── concorrencia/                       #   ver runtime/CONCORRENCIA.md
-│   ├── Descartavel.ts                  #   interface { dispose(): void } — compatível com `Disposable`, sem importar `vscode`
-│   ├── SinalDeCancelamento.ts          #   interface { readonly cancelado: boolean }
-│   ├── ContadorDeGeracao.ts            #   descarta resultado obsoleto depois de um `await`
-│   ├── SerializadorDeOperacoes.ts      #   uma escrita por vez, na ordem de chegada
-│   └── cederOProcesso.ts               #   cede a linha de execução entre fatias de trabalho
-└── portas/                             #   um subpacote por assunto, nunca um arquivo solto por porta
-    ├── diagnosticos/
-    │   └── FonteDeDiagnosticos.ts      #   interface — obter(documento): readonly Diagnostico[]
-    ├── configuracao/
-    │   ├── LeitorDeConfiguracao.ts     #   leitura e escrita são portas separadas (ver princípio 1)
-    │   └── EscritorDeConfiguracao.ts
-    ├── decoracao/
-    │   └── DesenhistaDeDecoracoes.ts
+│   ├── erro/
+│   │   ├── descreverConfiguracaoMalFormada.ts      # o texto desse erro, em português
+│   │   ├── descreverExclusaoSemFonte.ts            # o texto desse erro, em português
+│   │   ├── descreverExpressaoRegularInvalida.ts    # o texto desse erro, em português
+│   │   ├── descreverLinhaInvalida.ts               # o texto desse erro, em português
+│   │   ├── descreverMargemInvalida.ts              # o texto desse erro, em português
+│   │   ├── descreverOpcaoInvalida.ts               # o texto desse erro, em português
+│   │   └── DESCRITORES_DE_ERRO_DE_CONFIGURACAO.ts  # variante do erro → função que a descreve
+│   ├── avisarErrosDeConfiguracao.ts                # um só aviso por carga, sem repetir o conjunto
+│   ├── carregarConfiguracao.ts                     # caso de uso: lê, valida, monta as regras e dá conta dos erros
+│   ├── ConfiguracaoCarregada.ts                    # a configuração validada e as regras de exclusão montadas
+│   ├── DependenciasDeCarregarConfiguracao.ts       # as portas e o filtro de que a carga precisa
+│   ├── descreverErroDeConfiguracao.ts              # escolhe o texto pela variante do erro
+│   ├── FiltroDeAvisoRepetido.ts                    # suprime o conjunto de erros igual ao anterior
+│   ├── montarAvisosDeConfiguracao.ts               # lista de zero ou um aviso, com todos os textos
+│   ├── montarContextoDoErroDeConfiguracao.ts       # só a variante e o nome da opção, para o log
+│   └── registrarErrosDeConfiguracao.ts             # uma linha de aviso no log por erro
+├── concorrencia/                                   # ver runtime/CONCORRENCIA.md
+│   ├── cederOProcesso.ts                           # devolve a linha de execução ao editor entre fatias
+│   ├── Descartavel.ts                              # um recurso que precisa ser liberado (dispose), sem `vscode`
+│   ├── EmissorDeGeracao.ts                         # abrir uma geração cancela o sinal da anterior
+│   ├── SerializadorDeOperacoes.ts                  # uma operação por vez, na ordem de chegada
+│   └── SinalDeCancelamento.ts                      # o aviso de que o trabalho não vale mais
+└── portas/                                         # um subpacote por assunto, nunca um arquivo solto por porta
     ├── atraso/
-    │   └── EstrategiaDeAtraso.ts
-    ├── notificacao/
-    │   ├── NotificadorDeAviso.ts       #   mensagem visível ao usuário — uma porta por nível (ver qualidade/ERROS.md)
-    │   └── NotificadorDeErro.ts
-    └── log/
-        ├── ContextoDeLog.ts            #   metadados primitivos — nunca texto de diagnóstico (ver runtime/OBSERVABILIDADE.md)
-        ├── RegistradorDeInfo.ts        #   uma porta por nível de log (ver runtime/OBSERVABILIDADE.md)
-        ├── RegistradorDeAviso.ts
-        └── RegistradorDeErro.ts
+    │   └── EstrategiaDeAtraso.ts                   # decide quando atualizar depois de os diagnósticos mudarem
+    ├── configuracao/                               # leitura e escrita são portas separadas
+    │   ├── EscritorDeConfiguracao.ts               # grava a exclusão por fonte, devolvendo Resultado
+    │   └── LeitorDeConfiguracao.ts                 # lê a configuração crua, como unknown
+    ├── decoracao/
+    │   ├── DecoracaoDeLinha.ts                     # o que desenhar numa linha: realce e texto
+    │   └── DesenhistaDeDecoracoes.ts               # substitui as decorações de um documento
+    ├── diagnosticos/
+    │   └── FonteDeDiagnosticos.ts                  # os diagnósticos de um documento
+    ├── log/                                        # uma porta por nível (ver runtime/OBSERVABILIDADE.md)
+    │   ├── ContextoDeLog.ts                        # os metadados de um registro, só primitivos
+    │   ├── RegistradorDeAviso.ts                   # registra o que foi contornado
+    │   ├── RegistradorDeErro.ts                    # registra uma falha, com a causa
+    │   └── RegistradorDeInfo.ts                    # registra o que acontece de normal
+    └── notificacao/                                # uma porta por nível (ver qualidade/ERROS.md)
+        ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
+        └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
 
 src/adaptadores/                        # ADAPTADORES — implementam as portas
 ├── vscode/                             #   tudo que importa `vscode` mora aqui
@@ -399,10 +446,14 @@ teste/
 │   │   ├── mensagem/
 │   │   ├── resultado/
 │   │   ├── transmutacao/
-│   │   └── valor/
-│   ├── aplicacao/
-│   │   └── atualizacao_decoracoes/
-│   │       └── AtualizarDecoracoes.teste.ts
+│   │   ├── valor/
+│   │   └── visibilidade/
+│   ├── aplicacao/                       #   um subdiretório por pasta de src/aplicacao/, com `erro/` onde houver
+│   │   ├── atualizacao_decoracoes/
+│   │   │   └── atualizarDecoracoes.teste.ts
+│   │   ├── concorrencia/
+│   │   ├── configuracao/
+│   │   └── exclusao_problemas/
 │   └── adaptadores/
 ├── fakes/                               # implementações de porta usadas APENAS em teste — mesmos subpacotes de portas/
 │   ├── diagnosticos/
@@ -413,8 +464,10 @@ teste/
 │       └── DesenhistaDeDecoracoesFake.ts    # registra o que foi pedido para desenhar
 ├── fixtures/                            # construtores de dado de teste
 │   ├── diagnostico/
-│   │   └── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
+│   │   ├── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
+│   │   └── construirGrupoPorLinha.ts    #   GrupoPorLinha na linha informada
 │   └── valor/
+│       ├── documentoDe.ts               #   Documento fabricado pelo mesmo caminho de produção (lerDocumento)
 │       └── linhaDe.ts                   #   Linha fabricada pelo mesmo caminho do código de produção (lerLinha)
 ├── desempenho/                          # benchmarks sob demanda com entradas sintéticas grandes — não são gate de merge
 └── integracao/                          # rodam dentro do editor real, contra a API de verdade
@@ -433,7 +486,12 @@ teste/
   `teste/unitario/dominio/alinhamento/calcularColunaVisual.teste.ts`). O
   teste de um arquivo se localiza sem procurar.
 - **Fake de porta**: em `teste/fakes/{assunto}/`, com os mesmos subpacotes de
-  `src/aplicacao/portas/`. Nunca usado em código de produção.
+  `src/aplicacao/portas/`. Nunca usado em código de produção. Um teste que só
+  precisa conferir o que a aplicação pede a uma porta usa um dublê `vi.fn`
+  tipado pela própria interface, no próprio teste (ver
+  [`qualidade/TESTES.md`](../qualidade/TESTES.md)); o fake em `teste/fakes/`
+  só nasce quando dois testes precisam da mesma implementação com
+  comportamento.
 - **Construtor de dado de teste**: em `teste/fixtures/{assunto}/`.
 - **Benchmark de desempenho**: em `teste/desempenho/`, executado sob demanda
   (ver [`qualidade/PERFORMANCE.md`](../qualidade/PERFORMANCE.md)).
@@ -542,7 +600,7 @@ export function activate(contexto: ExtensionContext): void { /* ... */ }
 ```typescript
 // CORRETO — cada responsabilidade em sua camada
 // src/dominio/configuracao/ConfiguracaoDaExtensao.ts
-// src/aplicacao/atualizacao_decoracoes/AtualizarDecoracoes.ts
+// src/aplicacao/atualizacao_decoracoes/atualizarDecoracoes.ts
 // src/extensao.ts — apenas ativa: chama a composição e registra os recursos em `contexto.subscriptions`
 ```
 
@@ -569,7 +627,11 @@ classe existe para **guardar estado e recursos com dono conhecido**; o
 método público é fino — lê ou atualiza esse estado e **delega** a lógica a
 uma função em arquivo próprio, nomeada pela operação, que recebe o estado
 como parâmetro. O que a linguagem exige que seja membro (o construtor,
-`dispose()`) fica na classe.
+`dispose()`) fica na classe. Um caso de uso **sem estado** (`carregarConfiguracao`)
+nem chega a ser classe: é uma função que recebe o objeto de dependências, e o
+estado que serve a dois comportamentos (filtrar e esquecer) é só dado
+(`Memoria...`) com uma função por comportamento (ver
+[`TYPESCRIPT.md`](../codigo/TYPESCRIPT.md), §11).
 
 ```typescript
 // src/adaptadores/vscode/barra_de_status/atualizarTextoDaBarraDeStatus.ts

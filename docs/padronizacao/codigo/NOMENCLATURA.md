@@ -24,7 +24,7 @@ pasta, comando ou opção de configuração novo.
 
 | Categoria | Convenção | Exemplo |
 |---|---|---|
-| Classe, interface, tipo (`type`), união | `PascalCase` | `AtualizarDecoracoes`, `ErroDeConfiguracao` |
+| Classe, interface, tipo (`type`), união | `PascalCase` | `FiltroDeAvisoRepetido`, `ErroDeConfiguracao` |
 | Função, método, propriedade, variável local, parâmetro | `camelCase` | `montarMensagemInline`, `larguraDaTabulacao` |
 | Constante de módulo (valor primitivo ou profundamente imutável) | `SCREAMING_SNAKE_CASE` | `LINHAS_DE_FOLGA_NO_VIEWPORT` |
 | Valor literal de discriminante em união | `camelCase` | `'expressaoRegularInvalida'` |
@@ -106,7 +106,11 @@ traduzidos**:
 | Domínio — formatação e montagem | `montar`, `formatar` | `montarMensagemInline`, `montarRegrasDeExclusao` |
 | Domínio — decisão | `decidir`, `corresponder` | `decidirSeExclui`, `corresponderARegra` |
 | Domínio — leitura de dado externo | `ler` (devolve `Resultado`; ver [`qualidade/VALIDACAO.md`](../qualidade/VALIDACAO.md)) | `lerMargem` |
-| Aplicação — caso de uso | verbo no infinitivo + objeto, no nome do tipo | `AtualizarDecoracoes`, `SelecionarRegrasAtivas` |
+| Aplicação — caso de uso (sem estado, uma função) | verbo no infinitivo + objeto, em `camelCase` | `atualizarDecoracoes`, `carregarConfiguracao`, `excluirProblema`, `limparDecoracoes` |
+| Aplicação — filtro com memória | `filtrar` + o que se suprime, e `esquecer` + o documento, funções separadas | `filtrarDecoracoesRepetidas`, `esquecerDecoracoesDoDocumento` |
+| Aplicação — efeito sobre as portas de log e de aviso | `registrar` (log) e `avisar` (usuário) + o assunto | `registrarErrosDeConfiguracao`, `avisarErrosDeConfiguracao` |
+| Aplicação — texto de um erro para o usuário | `descrever` + o nome da variante do erro, uma função por variante | `descreverOpcaoInvalida`, `descreverErroDeConfiguracao` (o despachante) |
+| Aplicação — lista de zero ou um item | `listar`, `montar` + `s` no plural do item | `listarErroDoResultado`, `montarAvisosDeConfiguracao` |
 | Adaptador — implementação de porta | mesmo verbo da porta que implementa | porta `FonteDeDiagnosticos.obter()` → adaptador `FonteDeDiagnosticosDoEditor.obter()` |
 | Ciclo de vida | `iniciar`, `descartar` | `desenhista.descartar()` |
 | Registro de observador | `observar` + o que se observa; devolve `Disposable` | `observarMudancaDeDiagnosticos` |
@@ -124,6 +128,10 @@ traduzidos**:
 | *(sem sufixo)* na variante de erro | cada variante é nomeada pela causa (`ExpressaoRegularInvalida`), sem repetir `Erro` |
 | `Resultado` | tipo de retorno que representa sucesso ou falha tipada (`Resultado<T, E>`) |
 | `Estado` (prefixo) | tipo de estado observado por quem decora (`EstadoDaLinha`) |
+| `Dependencias` (prefixo) | interface, em arquivo próprio, com as portas e memórias de que um caso de uso precisa (`DependenciasDeCarregarConfiguracao`) |
+| `Memoria` (prefixo) | tipo só de dado (um `Map`) que guarda o estado de dois comportamentos, criado pela composição (`MemoriaDeDecoracoes`) |
+| `Pedido` (prefixo) | os dados de uma chamada a um caso de uso (`PedidoDeAtualizacao`) |
+| `DESCRITORES_DE_` (prefixo de constante) | tabela variante do erro → função que o descreve (`DESCRITORES_DE_ERRO_DE_CONFIGURACAO`) |
 | `Fake` | dublê de teste que implementa uma porta, só em código de teste |
 | `DoEditor`, `DoVscode` e similares | complemento que diz **qual** tecnologia o adaptador usa, escolhido pelo papel (`FonteDeDiagnosticosDoEditor`), nunca `Impl` |
 

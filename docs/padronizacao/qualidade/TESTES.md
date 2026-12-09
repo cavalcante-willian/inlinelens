@@ -107,9 +107,20 @@ servidor gráfico virtual (ver [`CICD.md`](CICD.md)).
   [`CONDICIONAIS.md`](../codigo/CONDICIONAIS.md) aplicado a teste. Um teste
   não contém `if`, `switch` nem laço: se precisa de lógica para decidir o
   que verificar, são dois testes.
-- **Fakes, não simulações de módulo.** Dublê de teste é uma classe que
-  implementa a porta (`FonteDeDiagnosticosFake`, em `teste/fakes/`) — nunca
-  uma substituição de módulo do próprio projeto.
+- **Dublês de porta, não simulações de módulo.** Dublê de teste é um objeto
+  que implementa a porta, nunca uma substituição de módulo do próprio projeto
+  (`vi.mock`). Para conferir só **o que a aplicação pede** a uma porta, o
+  dublê é um `vi.fn` tipado pela própria interface, no próprio teste
+  (`vi.fn<RegistradorDeInfo['info']>()`, entregue num objeto literal
+  `{ info }`): se a porta mudar de assinatura, o teste deixa de compilar. Um
+  fake com comportamento (`FonteDeDiagnosticosFake`, em `teste/fakes/`) só
+  nasce quando dois testes precisam da mesma implementação.
+- **O caso de uso é uma função: o teste monta o objeto de dependências.** Uma
+  função `preparar` no topo do arquivo cria as portas espiãs e as memórias
+  (`new Map()`, uma por teste, sem lixo do teste anterior) e devolve o que o
+  caso precisa. Estado compartilhado entre dois comportamentos se testa pelo
+  dado: o teste de `esquecer...` confere a memória, e o de `filtrar...` confere
+  a lista devolvida.
 - **Tempo é falso, e controlado.** Atraso e `debounce` são testados com
   temporizadores falsos do executor (avanço explícito do relógio), nunca com
   espera real (`await new Promise(r => setTimeout(r, 500))`) — esperar de
@@ -152,20 +163,26 @@ describe('calcularColunaVisual', () => {
 ```
 
 ```typescript
-// teste/unitario/aplicacao/atualizacao_decoracoes/AtualizarDecoracoes.teste.ts
-/** Verifica que a atualização das decorações respeita as regras de exclusão. */
-describe('AtualizarDecoracoes', () => {
-	/** Só o que nenhuma regra exclui chega ao desenhista, que nunca vê um diagnóstico escondido. */
-	it('entrega ao desenhista só os diagnósticos que nenhuma regra exclui', () => {
-		const fonte = new FonteDeDiagnosticosFake(new Map([
-			['documento:a', [construirDiagnostico({ fonte: 'x' }), construirDiagnostico({ fonte: 'y' })]],
-		]));
-		const desenhista = new DesenhistaDeDecoracoesFake();
-		const atualizar = new AtualizarDecoracoes(fonte, desenhista, [new ExclusaoPorFonte('x')]);
+// teste/unitario/aplicacao/atualizacao_decoracoes/atualizarDecoracoes.teste.ts
+/** Verifica `atualizarDecoracoes`: respeita as regras de exclusão e só desenha quando algo mudou. */
+describe('atualizarDecoracoes', () => {
+	/** O diagnóstico que uma regra de exclusão esconde nunca chega a ser desenhado. */
+	it('não desenha o diagnóstico que uma regra de exclusão esconde', () => {
+		const { atualizar, desenhar } = preparar(() => [construirDiagnostico({ fonte: 'eslint' })]);
 
-		atualizar.executar('documento:a');
+		atualizar(carregar(0, [new ExclusaoPorFonte('eslint')]));
 
-		expect(desenhista.desenhados.map(diagnostico => diagnostico.fonte)).toEqual(['y']);
+		expect(desenhar).not.toHaveBeenCalled();
+	});
+
+	/** Atualizar de novo com os mesmos diagnósticos não gera chamada: o editor já tem o que precisa. */
+	it('não redesenha quando os diagnósticos não mudaram', () => {
+		const { atualizar, desenhar } = preparar(() => [construirDiagnostico({ mensagem: 'sem uso' })]);
+
+		atualizar();
+		atualizar();
+
+		expect(desenhar).toHaveBeenCalledTimes(1);
 	});
 });
 ```
@@ -218,10 +235,10 @@ válidos e só os campos relevantes ao teste sobrescritos:
 // teste/fixtures/diagnostico/construirDiagnostico.ts
 export function construirDiagnostico(sobrescritas: Partial<Diagnostico> = {}): Diagnostico {
 	return {
-		mensagem: 'mensagem de exemplo',
+		linhaInicial: linhaDe(0), // `Linha` fabricada pelo caminho de produção (lerLinha), sem `as`
+		linhaFinal: linhaDe(0),
 		severidade: 'erro',
-		linha: 0 as Linha, // `as` permitido em teste: dado fabricado de propósito
-		fonte: 'fonte-de-exemplo',
+		mensagem: 'mensagem',
 		...sobrescritas,
 	};
 }

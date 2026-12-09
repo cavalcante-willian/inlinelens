@@ -53,7 +53,7 @@ escrevem configuração, abrem documentos ou leem arquivos, e o
 editor (evento: diagnósticos, cursor, área visível, configuração)
   -> [observador, síncrono, protegido por `protegerCallbackDoEditor`]
   -> [agendamento: fusão no mesmo ciclo | debounce | throttle]   ← EstrategiaDeAtraso
-  -> [caso de uso AtualizarDecoracoes, síncrono]
+  -> [caso de uso atualizarDecoracoes, síncrono]
         ler diagnósticos -> filtrar/agrupar -> formatar mensagem
   -> [DesenhistaDeDecoracoes, síncrono do ponto de vista da extensão]
 ```
@@ -120,7 +120,7 @@ export class AtrasoComDebounce implements EstrategiaDeAtraso, Descartavel {
 | Observador de evento do editor | A composição, que o registra em `context.subscriptions` | Pelo editor, ao desativar |
 | Tipo de decoração do editor | `DesenhistaDeDecoracoesDoEditor` | `dispose()` da própria classe, que limpa as decorações antes de liberar o tipo |
 | Temporizador (`debounce`, fusão, `throttle`) | A estratégia de atraso que o criou | `dispose()` limpa o temporizador **e** as filas pendentes |
-| Cache por documento | A instância que o guarda | `esquecer(documento)` ao fechar o documento; esvaziado no `dispose()` |
+| Memória por documento (o que já foi desenhado, o limite já avisado) | A composição, que cria o `Map` (`Memoria...`) e o entrega a quem filtra e a quem esquece | a função `esquecer...` ao fechar o documento; esvaziada no `dispose()` |
 | Canal de saída, item de barra de status | O adaptador que o criou | `dispose()` do adaptador |
 
 Regras:
@@ -148,28 +148,35 @@ eventos: o documento pode ter mudado, fechado, a configuração pode ter sido
 recarregada, a extensão pode ter sido desativada. Uma operação assíncrona
 **nunca aplica um resultado sem conferir se ele ainda vale**.
 
-O padrão é uma **geração**: um contador que o dono incrementa a cada evento
-que invalida trabalho em andamento (mudança de configuração, desativação).
+O padrão é uma **geração**: o dono abre uma nova a cada evento que invalida
+trabalho em andamento (mudança de configuração, desativação), e abrir uma
+geração **cancela o sinal da anterior**. Um resultado obsoleto é exatamente
+um trabalho cancelado, então quem confere só conhece o `SinalDeCancelamento`
+(o mesmo que o fatiamento consulta, adiante) e nunca o emissor: o emissor tem
+uma só responsabilidade, abrir gerações, e a conferência é do sinal. Um único
+emissor com os dois papéis (abrir e conferir) teria duas razões para mudar.
 
 ```typescript
-// src/aplicacao/concorrencia/ContadorDeGeracao.ts
-export class ContadorDeGeracao {
-	private atual = 0;
+// src/aplicacao/concorrencia/EmissorDeGeracao.ts
+export class EmissorDeGeracao {
+	private readonly estado = { vigente: 0 };
 
-	proxima(): number {
-		this.atual += 1;
-		return this.atual;
-	}
-
-	ehAtual(geracao: number): boolean {
-		return geracao === this.atual;
+	abrir(): SinalDeCancelamento {
+		const estado = this.estado;
+		estado.vigente += 1;
+		const minha = estado.vigente;
+		return {
+			get cancelado(): boolean {
+				return minha !== estado.vigente;
+			},
+		};
 	}
 }
 
-// uso — captura a geração antes do await e confere depois
-const minha = this.geracao.proxima();
+// uso — abre a geração antes do await e confere o sinal depois
+const sinal = this.emissor.abrir();
 const arquivos = await this.buscarArquivosDeLinter(glob);
-if (!this.geracao.ehAtual(minha)) return; // resultado obsoleto: descartado
+if (sinal.cancelado) return; // resultado obsoleto: descartado
 this.exibir(arquivos);
 ```
 
@@ -191,7 +198,10 @@ grava por cima do primeiro — uma exclusão se perde, sem erro nenhum.
 
 Toda escrita assíncrona na configuração passa por um `SerializadorDeOperacoes`
 **por alvo de escrita**, que executa uma de cada vez, na ordem de chegada, e
-**relê o valor atual dentro da operação**, nunca antes dela:
+**relê o valor atual dentro da operação**, nunca antes dela. A fila é uma
+dependência do caso de uso que grava (`adicionarExclusaoDoProblema`), criada e
+possuída pela composição, e a falha de uma operação pertence a quem a
+enfileirou: a fila apenas segue para a próxima.
 
 ```typescript
 // src/aplicacao/concorrencia/SerializadorDeOperacoes.ts

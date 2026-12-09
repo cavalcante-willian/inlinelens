@@ -136,6 +136,45 @@ function posicaoErrada(severidade: Severidade): number {
 mapa que esqueça uma variante — é a mesma garantia do nível 2, aplicada a
 dado em vez de a lógica.
 
+### Variante → função, quando cada variante tem o seu texto
+
+Numa união discriminada em que cada variante precisa de algo próprio (a
+mensagem em português de um erro, por exemplo), um `switch` com um `return`
+por caso mistura todos os textos num arquivo só: cada mensagem é uma razão
+para mudar, e são tantas razões quantas variantes. O mapeamento resolve:
+**uma função por variante, cada uma no seu arquivo**, uma **tabela** que liga a
+variante à função (sem texto nenhum), e um despachante de uma linha. O tipo da
+tabela obriga uma entrada por variante, com a mesma garantia do `switch`
+exaustivo.
+
+```typescript
+// descreverOpcaoInvalida.ts — uma por variante, cada uma com o seu texto
+export function descreverOpcaoInvalida(erro: OpcaoInvalida): string {
+	return `A opção "${erro.opcao}" tem um valor inválido; o valor padrão foi usado.`;
+}
+
+// DESCRITORES_DE_ERRO_DE_CONFIGURACAO.ts — só o mapa; uma variante sem entrada não compila
+export const DESCRITORES_DE_ERRO_DE_CONFIGURACAO: {
+	readonly [T in ErroDeConfiguracao['tipo']]: (erro: Extract<ErroDeConfiguracao, { tipo: T }>) => string;
+} = {
+	configuracaoMalFormada: descreverConfiguracaoMalFormada,
+	/* ... uma entrada por variante ... */
+	opcaoInvalida: descreverOpcaoInvalida,
+};
+
+// descreverErroDeConfiguracao.ts — genérica na variante, para o compilador ligá-la ao descritor
+export function descreverErroDeConfiguracao<T extends ErroDeConfiguracao['tipo']>(
+	erro: Extract<ErroDeConfiguracao, { tipo: T }> & { tipo: T },
+): string {
+	return DESCRITORES_DE_ERRO_DE_CONFIGURACAO[erro.tipo](erro);
+}
+```
+
+A assinatura genérica não é enfeite: sem ela, `TABELA[erro.tipo](erro)` não
+compila, porque o TypeScript exige que o argumento caiba em **todas** as
+variantes ao mesmo tempo. Quem chama não vê diferença: passa o erro da união
+inteira, e `T` é inferido. Isso não precisa de `as`.
+
 ---
 
 ## 2. `switch` Exaustivo Sobre União Literal/Discriminada
@@ -571,6 +610,28 @@ async function gravarExclusoesErrado(exclusoes: readonly string[], repositorio: 
 Para efeitos assíncronos **independentes entre si**, `await Promise.all(...)`
 é a forma correta — a sequência de `for ... of` com `await` fica para quando
 a ordem ou a interrupção na primeira falha importam.
+
+**Efeito só quando há algo: a lista de zero ou um item.** Agir só numa
+condição (avisar o usuário se há erro novo, mostrar a falha de um `Resultado`)
+costuma pedir um `if` em volta do efeito. A alternativa é deixar a decisão no
+dado: a função que o produz devolve uma **lista** de zero ou um item, e o
+efeito percorre a lista. A lista vazia não faz nada.
+
+```typescript
+// montarAvisosDeConfiguracao devolve [] sem textos, ou [aviso] com todos juntos
+montarAvisosDeConfiguracao(novos).forEach(aviso => {
+	notificador.avisar(aviso);
+});
+
+// listarErroDoResultado devolve [] no sucesso e [erro] na falha
+listarErroDoResultado(resultado).forEach(erro => {
+	registradorDeErro.erro('Falha ao excluir o problema', undefined, { tipo: erro.tipo });
+	notificadorDeErro.informarErro(descreverErroDeExclusao(erro));
+});
+```
+
+Vale para reagir a **um** valor opcional ou a **uma** falha. Para decidir entre
+dois caminhos de valor, o ternário (nível 5) continua sendo o certo.
 
 ### I4. Acesso Indexado — Exceção Estreita
 
