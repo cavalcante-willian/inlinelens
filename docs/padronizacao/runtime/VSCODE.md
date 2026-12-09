@@ -272,12 +272,12 @@ mais recente), editor de computador, em Linux. Os testes citados são os de
 caracterização de `teste/integracao/suite/api/` (ver
 [`qualidade/TESTES.md`](../qualidade/TESTES.md)).
 
-**Quais testes já existem neste repositório:** `AmbienteDoEditor` (confere que
-o executor subiu a versão pedida) e `UriDoEvento`, que passam nas duas versões
-acima. As demais linhas da tabela citam testes que **ainda não foram escritos
-aqui**: o que dizem vem da medição feita antes, em outro lugar, e vale como
-registro até cada teste existir. Uma linha só passa a valer como verificada na
-mesma mudança que acrescenta o teste dela.
+**Testes deste repositório:** todos os citados na tabela existem em
+`teste/integracao/suite/api/` e passam nas duas versões acima (26 testes, com
+o `AmbienteDoEditor`, que confere que o executor subiu a versão pedida). As
+linhas **A confirmar** e **Documentado** não têm teste, e dizem isso. Uma
+linha só passa a valer como verificada na mesma mudança que acrescenta o
+teste dela.
 
 **Status:**
 
@@ -301,7 +301,8 @@ mesma mudança que acrescenta o teste dela.
 | O diagnóstico de uma célula depender de **outra** célula (um servidor de linguagem real) | Sem mitigação conhecida além da reavaliação acima | **A confirmar** — exige um servidor de linguagem de verdade; o teste só prova que a API entrega os eventos |
 | Quando um de dois provedores limpa (`clear`) ou é descartado (`dispose`) na mesma `Uri`, **há evento**, e os diagnósticos do outro permanecem | Reavaliar o editor a cada evento de diagnóstico dele | **Confirmado** — `DoisProvedoresNaMesmaUri` |
 | Diagnósticos de **tarefas** (problem matcher) que somem sem evento perceptível | Sem mitigação conhecida | **A confirmar** — não testado: o mecanismo difere de uma coleção criada pela extensão |
-| O argumento de um link de comando clicado no editor chega como **objeto novo**, com o mesmo conteúdo (ida e volta por JSON). Acionar um `command:` por `env.openExternal` **não** funciona (lança erro) | Tratado como `unknown` e validado (ver `VALIDACAO.md`) | **Confirmado** — `ArgumentoDeLinkDeComando` |
+| O argumento de um link de comando clicado no editor chega como **objeto novo**, com o mesmo conteúdo (ida e volta por JSON). Acionar um `command:` por `env.openExternal` **não** funciona: rejeita com `Invalid scheme 'command'` e não chama o comando | Tratado como `unknown` e validado (ver `VALIDACAO.md`) | **Confirmado** (argumento do link clicado) · **Observado** (`openExternal`) — `ArgumentoDeLinkDeComando` |
+| Os valores numéricos de `DiagnosticSeverity` são 0 (erro), 1 (aviso), 2 (informação) e 3 (dica) | `converterSeveridade` assume esses números sem importar `vscode`; severidade desconhecida vira informação | **Confirmado** — `SeveridadeDoDiagnostico` |
 | Os identificadores de comandos embutidos usados (correção rápida, visão de problemas, marcador anterior/próximo/em arquivos, foco do grupo de editores, `vscode.open`, `vscode.diff`) existem na lista pública. Sem garantia de estabilidade futura | Constantes em um arquivo; o teste falha se um sumir | **Confirmado** — `ComandosEmbutidos` |
 | O editor **não oferece nenhuma forma de ler** as decorações aplicadas | A correção do que é desenhado é provada na porta, com fake (ver `TESTES.md`) | **Confirmado** — `Decoracoes` |
 | `setDecorations` com um tipo de decoração **já liberado** não lança erro — falha em silêncio | Dono único do tipo; ninguém usa o tipo depois do `dispose()` | **Confirmado** — `Decoracoes` |
