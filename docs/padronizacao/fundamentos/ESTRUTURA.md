@@ -280,6 +280,8 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
 │   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 └── vscode/                             #   tudo que importa `vscode` mora aqui
+    ├── configuracao/
+    │   └── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
     ├── diagnosticos/
     │   ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
     │   ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
@@ -304,8 +306,7 @@ src/adaptadores/vscode/
 │   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
 │   │   ├── criarTiposDeDecoracao.ts
 │   │   └── tema/                            # cores e estilos do tema do editor
-│   ├── configuracao/
-│   │   ├── LeitorDeConfiguracaoDoEditor.ts
+│   ├── configuracao/                        #   o leitor já existe (acima); falta o escritor
 │   │   └── EscritorDeConfiguracaoDoEditor.ts
 │   ├── gutter/                              # ícones na margem lateral
 │   ├── barra_de_status/
@@ -491,10 +492,11 @@ teste/
 ├── desempenho/                          # benchmarks sob demanda com entradas sintéticas grandes — não são gate de merge
 └── integracao/                          # rodam dentro do editor real, contra a API de verdade
     ├── espaco_de_trabalho/              #   arquivos de exemplo: a.txt, b.txt, emoji.txt, nb.ipynb
-    ├── extensao_minima/                 #   extensão vazia (package.json, extensao.js), só para o editor carregar o executor
+    ├── extensao_minima/                 #   extensão sem código: carrega o executor e registra as opções `caracterizacao.*`
     ├── suite/
     │   ├── adaptadores/                 #   cada adaptador que importa `vscode`, verificado contra o editor
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
+    │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
     │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
@@ -502,6 +504,7 @@ teste/
     │   │   ├── CodigoDoDiagnostico.teste.ts       # Diagnostic.code: texto, número, objeto ou nenhum
     │   │   ├── ColunaDoEditor.teste.ts            # viewColumn: primeira coluna, ou undefined na diferença
     │   │   ├── ComandosEmbutidos.teste.ts         # os comandos embutidos usados existem
+    │   │   ├── Configuracao.teste.ts              # get da seção: grupos aninhados, padrões; gravação não registrada rejeita
     │   │   ├── Decoracoes.teste.ts                # sem leitura de decorações; tipo liberado não lança
     │   │   ├── DoisProvedoresNaMesmaUri.teste.ts  # clear e dispose de um provedor disparam evento
     │   │   ├── Notebook.teste.ts                  # células: esquema da Uri, editores visíveis, eventos
@@ -516,6 +519,8 @@ teste/
     │   ├── documentoDoEditor.ts                # o Documento de uma Uri, pelo caminho do produto
     │   ├── enderecoDoEspaco.ts                 # a Uri de um arquivo de exemplo
     │   ├── escutarDiagnosticos.ts              # começa a registrar os eventos de diagnósticos
+    │   ├── gravarConfiguracaoDoUsuario.ts      # grava uma opção no escopo do usuário isolado do teste
+    │   ├── OPCOES_DA_EXTENSAO_MINIMA.ts        # as opções que o manifesto da extensão mínima registra
     │   ├── executarMocha.ts                    # roda o Mocha e rejeita se algum teste falhou
     │   ├── executarTestesNoEditor.ts           # sobe o editor na versão pedida e roda a suíte dentro dele
     │   ├── fecharTodosOsEditores.ts            # deixa o editor limpo para o cenário seguinte
@@ -524,6 +529,7 @@ teste/
     │   ├── montarArgumentosDoEditor.ts         # dados e extensões isolados, sem sandbox nem GPU
     │   ├── pausar.ts                           # espera o editor tratar os eventos
     │   ├── registrarObservacao.ts              # registra o que é observado mas não contratual
+    │   ├── restaurarConfiguracaoDoUsuario.ts   # remove as opções gravadas, para o cenário seguinte começar do padrão
     │   └── resolverExecutavelDoEditor.ts       # o editor da imagem (mínima) ou o baixado para o cache
     ├── executar.ts                      #   ponto de entrada: `pnpm run testar:integracao 1.142.0` (ou `stable`)
     └── tsconfig.json                    #   CommonJS, com a raiz do repositório como rootDir, para importar de `src/`
