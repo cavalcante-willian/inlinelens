@@ -36,7 +36,78 @@
 		"untrustedWorkspaces": {
 			"supported": "limited",
 			"description": "Em espaços de trabalho não confiáveis, opções que contêm expressão regular, caminho ou endereço são ignoradas.",
-			"restrictedConfigurations": []
+			"restrictedConfigurations": [
+				"inlinelens.exclusao.expressoes",
+				"inlinelens.exclusao.padroesDeArquivo"
+			]
+		}
+	},
+	"contributes": {
+		"configuration": {
+			"title": "InlineLens",
+			"properties": {
+				"inlinelens.mensagem.modelo": {
+					"type": "string",
+					"default": "$mensagem",
+					"minLength": 1,
+					"markdownDescription": "O modelo da mensagem mostrada ao fim da linha. Aceita `$mensagem`, `$fonte` e `$codigo`."
+				},
+				"inlinelens.mensagem.maximoDeCaracteres": {
+					"type": "integer",
+					"default": 500,
+					"minimum": 1,
+					"description": "O tamanho máximo da mensagem, em caracteres. Acima dele, a mensagem é cortada com reticências."
+				},
+				"inlinelens.mensagem.maximoDeMensagens": {
+					"type": "integer",
+					"default": 1000,
+					"minimum": 0,
+					"description": "O máximo de linhas com mensagem num documento. Acima dele, só as linhas visíveis recebem texto. Com 0, não há limite."
+				},
+				"inlinelens.mensagem.margem": {
+					"type": "string",
+					"default": "4ch",
+					"description": "A distância entre o fim da linha e a mensagem, como medida de CSS: 4ch, 12px, 0.3em ou 1rem."
+				},
+				"inlinelens.exclusao.fontes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"markdownDescription": "Fontes de diagnóstico a esconder, no formato `fonte` ou `fonte(codigo)`, como `eslint` ou `eslint(padded-blocks)`."
+				},
+				"inlinelens.exclusao.mensagens": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"description": "Trechos de texto: esconde o diagnóstico cuja mensagem contém o trecho, sem diferenciar maiúsculas de minúsculas."
+				},
+				"inlinelens.exclusao.expressoes": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"description": "Expressões regulares: esconde o diagnóstico cuja mensagem casa com a expressão. Uma expressão mal escrita pode travar o editor, então prefira os trechos de texto. Ignorada em espaços de trabalho não confiáveis."
+				},
+				"inlinelens.exclusao.padroesDeArquivo": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"description": "Padrões de arquivo (glob) dos documentos em que a extensão não mostra nada. Ignorada em espaços de trabalho não confiáveis."
+				},
+				"inlinelens.atraso.atrasoEmMs": {
+					"type": "integer",
+					"default": 100,
+					"minimum": 0,
+					"description": "Quanto esperar, em milissegundos, antes de mostrar um problema novo, para não piscar enquanto você digita. Um problema corrigido some na hora. Com 0, mostra de imediato."
+				}
+			}
 		}
 	},
 	"scripts": {

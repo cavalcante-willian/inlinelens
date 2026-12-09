@@ -309,8 +309,8 @@ Registrado para quem mexer na camada não achar que foi esquecido:
   tela. As cores (`IDS_DE_COR_DO_TEMA`) são identificadores de cor do próprio tema, provisórios, e a verificação visual
   manual ainda não foi feita. As cores próprias da extensão entram com o manifesto, e a escolha do usuário com o
   arquivo de estilo.
-- **O manifesto da extensão** (`contributes.configuration`) e o teste de coerência dele com `CONFIGURACAO_PADRAO`: o
-  leitor lê a seção que o manifesto registra, e hoje só a extensão mínima dos testes registra uma.
+- **Os comandos do manifesto** (`contributes.commands`): o manifesto já registra a seção `inlinelens` de configuração,
+  que o leitor lê, mas ainda não declara nenhum comando.
 - **Ligar tudo**: o leitor, o escritor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual
   adaptador cada porta recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador
   ainda não é chamado por ninguém.
@@ -330,3 +330,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#9` | O desenhista de decorações (`criarDesenhistaDeDecoracoesDoEditor`), dono dos quatro tipos de decoração. |
 | `#10` | Os notificadores de aviso e de erro (`criarNotificadorDeAviso` e `criarNotificadorDeErro`). |
 | `#11` | Os registradores de log de informação, aviso e erro, sobre um canal de saída do tipo log. Com ele, toda porta de `aplicacao` tem um adaptador. |
+| `#12` | Sem mudança de código nesta camada: o manifesto passa a registrar a seção `inlinelens` que o leitor e o escritor de configuração usam. |

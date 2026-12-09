@@ -517,6 +517,14 @@ teste/
 │   ├── diagnostico/
 │   │   ├── construirDiagnostico.ts      #   Diagnostico válido com valores padrão sobrescrevíveis
 │   │   └── construirGrupoPorLinha.ts    #   GrupoPorLinha na linha informada
+│   ├── manifesto/                       #   lê o package.json para o teste de coerência com CONFIGURACAO_PADRAO
+│   │   ├── achatarConfiguracao.ts       #     grupos aninhados → chaves com ponto
+│   │   ├── aninharConfiguracao.ts       #     chaves de dois níveis → grupos aninhados
+│   │   ├── lerConfiguracoesRestritasDoManifesto.ts  # as opções restritas em espaço não confiável
+│   │   ├── lerManifesto.ts              #     o package.json, como objeto
+│   │   ├── lerOpcaoDoManifesto.ts       #     uma opção de contributes.configuration
+│   │   ├── lerOpcoesDoManifesto.ts      #     todas as opções declaradas
+│   │   └── OpcaoDoManifesto.ts          #     chave, tipo, padrão, mínimo e descrição
 │   └── valor/
 │       ├── documentoDe.ts               #   Documento fabricado pelo mesmo caminho de produção (lerDocumento)
 │       └── linhaDe.ts                   #   Linha fabricada pelo mesmo caminho do código de produção (lerLinha)
