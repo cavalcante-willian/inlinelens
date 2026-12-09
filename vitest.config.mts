@@ -29,6 +29,8 @@ export default defineConfig({
 				'src/adaptadores/vscode/diagnosticos/normalizarDocumento.ts',
 				'src/adaptadores/vscode/diagnosticos/converterDiagnostico.ts',
 				'src/adaptadores/vscode/diagnosticos/listarDiagnosticosConvertidos.ts',
+				'src/adaptadores/vscode/eventos/listarDocumentosDoEvento.ts',
+				'src/adaptadores/vscode/fronteira/protegerCallbackDoEditor.ts',
 			],
 			reporter: ['text', 'lcov'],
 			reportsDirectory: 'coverage',
