@@ -1,35 +1,31 @@
-import { observarMudancaDeDiagnosticos } from '@/adaptadores/vscode/eventos/observarMudancaDeDiagnosticos';
-import { listarDocumentosVisiveis } from '@/adaptadores/vscode/visibilidade/listarDocumentosVisiveis';
+import { observarMudancaDeConfiguracao } from '@/adaptadores/vscode/eventos/observarMudancaDeConfiguracao';
 import type { Descartavel } from '@/aplicacao/concorrencia/Descartavel';
+import { FiltroDeAvisoRepetido } from '@/aplicacao/configuracao/FiltroDeAvisoRepetido';
 
-import { carregarConfiguracaoDaExtensao } from './carregarConfiguracaoDaExtensao';
-import { criarAtrasoDaExtensao } from './criarAtrasoDaExtensao';
-import { criarDecoracaoDaExtensao } from './criarDecoracaoDaExtensao';
+import { NOME_DA_SECAO_DE_CONFIGURACAO } from './NOME_DA_SECAO_DE_CONFIGURACAO';
 import { criarLogDaExtensao } from './criarLogDaExtensao';
+import { criarReiniciavel } from './criarReiniciavel';
 import { juntarDescartaveis } from './juntarDescartaveis';
+import { montarAtualizacao } from './montarAtualizacao';
 
 /**
- * Monta a extensão: põe as partes na ordem em que dependem umas das outras, liga o observador dos diagnósticos ao
- * atraso e pede a primeira atualização dos documentos já visíveis.
+ * Monta a extensão: cria o que vive o tempo todo, o log e o filtro de aviso, monta o que depende da configuração e o
+ * monta de novo quando a configuração muda.
  *
- * A primeira atualização existe porque os diagnósticos que já estão no editor quando a extensão ativa não geram
- * evento nenhum. Ela passa pelo atraso, como qualquer outra, e por isso só desenha depois da espera. A configuração é
- * lida uma vez, na montagem: o que muda depois dela pede uma nova montagem.
+ * O log e o filtro ficam fora do que é remontado: o canal de saída não pode ser recriado a cada mudança, e o filtro
+ * existe justamente para lembrar o aviso de uma montagem para a outra.
  *
  * @returns o descartável que desmonta tudo, na ordem inversa da montagem
  */
 export function montarExtensao(): Descartavel {
 	const log = criarLogDaExtensao();
-	const carregada = carregarConfiguracaoDaExtensao(log);
-	const decoracao = criarDecoracaoDaExtensao(log);
-	const atraso = criarAtrasoDaExtensao(carregada, decoracao, log);
-	const observador = observarMudancaDeDiagnosticos({
-		estrategia: atraso.estrategia,
-		registradorDeAviso: log.registradorDeAviso,
+	const filtro = new FiltroDeAvisoRepetido();
+	const atualizacao = criarReiniciavel(() => montarAtualizacao(log, filtro));
+	const observador = observarMudancaDeConfiguracao({
+		secao: NOME_DA_SECAO_DE_CONFIGURACAO,
+		aoMudar: atualizacao.reiniciar,
 		registradorDeErro: log.registradorDeErro,
 	});
 
-	atraso.estrategia.aoMudarDiagnosticos(listarDocumentosVisiveis(log.registradorDeAviso));
-
-	return juntarDescartaveis([log.descartavel, decoracao.descartavel, atraso.descartavel, observador]);
+	return juntarDescartaveis([log.descartavel, atualizacao.descartavel, observador]);
 }
