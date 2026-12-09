@@ -445,8 +445,15 @@ languages.onDidChangeDiagnostics(async evento => {
 Função pura sem estado é uma **função exportada, uma por arquivo** — não um
 método de classe estática, não uma propriedade de um objeto-namespace
 (`export const Utilitarios = { ... }`). Estado (cache, contador, última
-configuração lida) vive em uma instância de classe com dono conhecido,
-criada na composição e injetada onde é usada.
+configuração lida) vive fora do módulo, com dono conhecido, criado na
+composição e injetado onde é usado, de uma de duas formas:
+
+- **Estado com um único comportamento**: uma instância de classe
+  (`FiltroDeAvisoRepetido`, `EmissorDeGeracao`, `SerializadorDeOperacoes`).
+- **Estado que serve a dois ou mais comportamentos** (por exemplo, filtrar e
+  esquecer um documento): o estado é um tipo só de dado (`MemoriaDeDecoracoes`,
+  um `Map`) e cada comportamento é uma função em arquivo próprio, que recebe a
+  memória. Uma classe com dois métodos teria duas razões para mudar.
 
 Proibido no nível de módulo:
 
@@ -473,13 +480,26 @@ isolada: um teste deixa lixo para o seguinte.
 // src/dominio/alinhamento/calcularColunaVisual.ts
 export function calcularColunaVisual(texto: string, larguraDaTabulacao: number): number { /* ... */ }
 
-// CORRETO — estado em instância com dono conhecido, injetada
-export class CacheDeConflitosDeMesclagem {
-	private readonly porDocumento = new Map<string, ResultadoDaVarredura>();
+// CORRETO — estado com um comportamento: instância com dono conhecido, injetada
+export class FiltroDeAvisoRepetido {
+	private ultimo: string | undefined;
 
-	registrar(documento: string, resultado: ResultadoDaVarredura): void { /* ... */ }
-	esquecer(documento: string): void { /* ... */ }
+	filtrar(textos: readonly string[]): readonly string[] { /* ... */ }
 }
+
+// CORRETO — estado com dois comportamentos: o dado e uma função por comportamento
+// src/aplicacao/atualizacao_decoracoes/MemoriaDeDecoracoes.ts
+export type MemoriaDeDecoracoes = Map<Documento, string>;
+
+// src/aplicacao/atualizacao_decoracoes/filtrarDecoracoesRepetidas.ts
+export function filtrarDecoracoesRepetidas(
+	memoria: MemoriaDeDecoracoes,
+	documento: Documento,
+	decoracoes: readonly DecoracaoDeLinha[],
+): readonly (readonly DecoracaoDeLinha[])[] { /* ... */ }
+
+// src/aplicacao/atualizacao_decoracoes/esquecerDecoracoesDoDocumento.ts
+export function esquecerDecoracoesDoDocumento(memoria: MemoriaDeDecoracoes, documento: Documento): void { /* ... */ }
 
 // PROIBIDO — estado mutável compartilhado no nível de módulo, equivalente a uma global
 export let configuracao: ConfiguracaoDaExtensao;
@@ -488,6 +508,38 @@ export let configuracao: ConfiguracaoDaExtensao;
 export abstract class Estado {
 	static editorAtivo: string | undefined;
 }
+```
+
+### Caso de Uso Sem Estado É Função, e o Construtor É Uma Razão a Mais
+
+O construtor faz parte da classe e não sai do arquivo dela, mas cria uma razão
+para mudar além do comportamento: a lista de dependências muda por um motivo
+(o caso de uso passou a precisar de uma porta nova), os passos por outro. Por
+isso um **caso de uso sem estado** (`carregarConfiguracao`,
+`atualizarDecoracoes`, `excluirProblema`) é uma **função** que recebe um objeto
+de dependências, e esse objeto é uma `interface` em arquivo próprio
+(`DependenciasDeCarregarConfiguracao`). Não há classe nem construtor: a
+composição liga as portas e entrega a função pronta. A classe fica para onde o
+estado é inerente.
+
+Quando uma classe precisa de construtor, ele é **documentado de verdade**: um
+`@param` com descrição para cada parâmetro (`nome - descrição`), e nunca o
+bloco vazio que o conserto automático do editor insere.
+
+```typescript
+// src/aplicacao/configuracao/DependenciasDeCarregarConfiguracao.ts — só a forma do argumento
+export interface DependenciasDeCarregarConfiguracao {
+	readonly leitor: LeitorDeConfiguracao;
+	readonly registradorDeInfo: RegistradorDeInfo;
+	readonly registradorDeAviso: RegistradorDeAviso;
+	readonly notificador: NotificadorDeAviso;
+	readonly filtro: FiltroDeAvisoRepetido;
+}
+
+// src/aplicacao/configuracao/carregarConfiguracao.ts — só o que o caso de uso faz
+export function carregarConfiguracao(
+	dependencias: DependenciasDeCarregarConfiguracao,
+): ConfiguracaoCarregada { /* ... */ }
 ```
 
 ---
@@ -542,21 +594,19 @@ módulo → o tipo/função exportado (um só, ver
 todo o projeto.
 
 ```typescript
-export class AtualizarDecoracoes {
+export class DesenhistaDeDecoracoesDoEditor implements DesenhistaDeDecoracoes, Descartavel {
 	// 1. Campos e propriedades do construtor
-	private ultimaVersao = 0;
+	private readonly tiposPorSeveridade = new Map<Severidade, TextEditorDecorationType>();
 
-	// 2. Construtor
-	constructor(
-		private readonly fonte: FonteDeDiagnosticos,
-		private readonly desenhista: DesenhistaDeDecoracoes,
-	) {}
+	// 2. Construtor — documentado, com a descrição de cada parâmetro
+	constructor(private readonly criarTipo: (severidade: Severidade) => TextEditorDecorationType) {}
 
 	// 3. Métodos públicos
-	atualizar(documento: string): void { /* ... */ }
+	desenhar(documento: Documento, decoracoes: readonly DecoracaoDeLinha[]): void { /* ... */ }
+	dispose(): void { /* ... */ }
 
 	// 4. Métodos privados
-	private selecionarVisiveis(diagnosticos: readonly Diagnostico[]): readonly Diagnostico[] { /* ... */ }
+	private tipoDe(severidade: Severidade): TextEditorDecorationType { /* ... */ }
 
 	// 5. Membros static por último
 	static readonly NOME_DO_TIPO = 'inlinelens.decoracao';
