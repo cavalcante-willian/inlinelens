@@ -55,6 +55,13 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   rejeita chega a `aoFalhar` com a causa original, sem atravessar para o editor e sem virar um estado "normal". No
   observador, `aoFalhar` registra a causa em nível de erro e **não notifica o usuário**, porque evento só vai ao log.
   Não importa `vscode`.
+- **`criarLeitorDeConfiguracaoDoEditor`** (em `vscode/configuracao/`): a implementação de `LeitorDeConfiguracao`, o
+  único ponto que lê a configuração. Recebe o nome da seção (`inlinelens`) e, a cada `ler()`, pede a subárvore ao editor
+  com `workspace.getConfiguration().get(secao)`, já resolvida entre os escopos e com os padrões do manifesto, e a
+  devolve como `unknown`: quem valida é o domínio, e uma opção inválida cai no padrão só ela. Não repassa o objeto de
+  `getConfiguration(secao)`, que mistura as opções com os métodos `has`, `get`, `update` e `inspect`. Não guarda a
+  leitura anterior, para enxergar o que o usuário acabou de mudar. Uma seção sem nenhuma opção registrada é `undefined`,
+  e o domínio a trata como configuração mal formada, com o padrão.
 
 ## Estrutura
 
@@ -76,6 +83,8 @@ adaptadores/
 │   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 ├── vscode/
+│   ├── configuracao/
+│   │   └── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
 │   └── diagnosticos/
 │       ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
 │       ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
@@ -195,11 +204,13 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **Os demais adaptadores que importam `vscode` em execução**: o leitor e o escritor de configuração (o escritor é o
-  único `catch` que converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`), `DesenhistaDeDecoracoesDoEditor`
-  (dono dos tipos de decoração do editor), a notificação e o log em canal de saída. Cada um nasce com o seu teste de
-  integração, em `teste/integracao/suite/adaptadores/`.
-- **Ligar tudo**: o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual adaptador cada porta
+- **Os demais adaptadores que importam `vscode` em execução**: o escritor de configuração (o único `catch` que converte
+  a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`), `DesenhistaDeDecoracoesDoEditor` (dono dos tipos de
+  decoração do editor), a notificação e o log em canal de saída. Cada um nasce com o seu teste de integração, em
+  `teste/integracao/suite/adaptadores/`.
+- **O manifesto da extensão** (`contributes.configuration`) e o teste de coerência dele com `CONFIGURACAO_PADRAO`: o
+  leitor lê a seção que o manifesto registra, e hoje só a extensão mínima dos testes registra uma.
+- **Ligar tudo**: o leitor, o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual adaptador cada porta
   recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador ainda não é
   chamado por ninguém.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
@@ -213,3 +224,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#3` | Cria a camada, só com o que roda em Node: `atraso` (`criarAtrasoComDebounce`) e as conversões puras de `vscode/diagnosticos`. Nenhuma outra camada depende dela ainda. |
 | `#5` | Primeiro adaptador que chama a API do editor: `criarFonteDeDiagnosticosDoEditor`, com `converterDiagnostico` e `listarDiagnosticosConvertidos`. |
 | `#6` | O observador de mudança de diagnósticos (`observarMudancaDeDiagnosticos`) e a fronteira de callback do editor (`protegerCallbackDoEditor`). |
+| `#7` | O leitor de configuração (`criarLeitorDeConfiguracaoDoEditor`). |

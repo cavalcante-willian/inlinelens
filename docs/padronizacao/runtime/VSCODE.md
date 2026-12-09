@@ -273,8 +273,8 @@ caracterização de `teste/integracao/suite/api/` (ver
 [`qualidade/TESTES.md`](../qualidade/TESTES.md)).
 
 **Testes deste repositório:** todos os citados na tabela existem em
-`teste/integracao/suite/api/` e passam nas duas versões acima (26 testes, com
-o `AmbienteDoEditor`, que confere que o executor subiu a versão pedida). As
+`teste/integracao/suite/api/` e passam nas duas versões acima (com o
+`AmbienteDoEditor`, que confere que o executor subiu a versão pedida). As
 linhas **A confirmar** e **Documentado** não têm teste, e dizem isso. Uma
 linha só passa a valer como verificada na mesma mudança que acrescenta o
 teste dela.
@@ -303,6 +303,9 @@ teste dela.
 | Diagnósticos de **tarefas** (problem matcher) que somem sem evento perceptível | Sem mitigação conhecida | **A confirmar** — não testado: o mecanismo difere de uma coleção criada pela extensão |
 | O argumento de um link de comando clicado no editor chega como **objeto novo**, com o mesmo conteúdo (ida e volta por JSON). Acionar um `command:` por `env.openExternal` **não** funciona: rejeita com `Invalid scheme 'command'` e não chama o comando | Tratado como `unknown` e validado (ver `VALIDACAO.md`) | **Confirmado** (argumento do link clicado) · **Observado** (`openExternal`) — `ArgumentoDeLinkDeComando` |
 | Os valores numéricos de `DiagnosticSeverity` são 0 (erro), 1 (aviso), 2 (informação) e 3 (dica) | `converterSeveridade` assume esses números sem importar `vscode`; severidade desconhecida vira informação | **Confirmado** — `SeveridadeDoDiagnostico` |
+| `workspace.getConfiguration().get(secao)` entrega as opções da seção como **grupos aninhados** (uma chave com pontos vira um grupo), já resolvidas entre os escopos e com os padrões do manifesto; uma gravação no escopo do usuário aparece na leitura seguinte; uma seção sem nenhuma opção registrada é `undefined` | `criarLeitorDeConfiguracaoDoEditor` lê a subárvore por `get`, como `unknown`, a cada chamada; o domínio valida | **Confirmado** — `Configuracao` e `LeitorDeConfiguracaoDoEditor` |
+| O objeto de `getConfiguration(secao)` mistura as opções com os métodos `has`, `get`, `update` e `inspect` | O leitor não repassa esse objeto | **Observado** — `Configuracao` |
+| Gravar uma opção que nenhum manifesto registra **rejeita** a promessa de `update`; já gravar um valor de outro tipo que o do manifesto (texto onde se pede número) é **aceito** pelo editor | A validação do tipo é do domínio, e a rejeição da gravação será convertida em variante tipada pelo escritor | **Confirmado** — `Configuracao` (rejeição) e `LeitorDeConfiguracaoDoEditor` (texto aceito) |
 | Os identificadores de comandos embutidos usados (correção rápida, visão de problemas, marcador anterior/próximo/em arquivos, foco do grupo de editores, `vscode.open`, `vscode.diff`) existem na lista pública. Sem garantia de estabilidade futura | Constantes em um arquivo; o teste falha se um sumir | **Confirmado** — `ComandosEmbutidos` |
 | O editor **não oferece nenhuma forma de ler** as decorações aplicadas | A correção do que é desenhado é provada na porta, com fake (ver `TESTES.md`) | **Confirmado** — `Decoracoes` |
 | `setDecorations` com um tipo de decoração **já liberado** não lança erro — falha em silêncio | Dono único do tipo; ninguém usa o tipo depois do `dispose()` | **Confirmado** — `Decoracoes` |
