@@ -40,14 +40,14 @@
 		}
 	},
 	"scripts": {
-		"compilar": "tsc -p tsconfig.build.json && tsc -p tsconfig.json",
+		"compilar": "tsc -p tsconfig.build.json && tsc -p tsconfig.json && tsc -p teste/integracao/tsconfig.json --noEmit",
 		"lint": "eslint . --max-warnings 0",
 		"lint:corrigir": "eslint . --fix --max-warnings 0",
 		"formatar": "prettier --write .",
 		"verificar:formato": "prettier --check .",
 		"testar": "vitest run",
 		"testar:cobertura": "vitest run --coverage",
-		"testar:integracao": "tsc -p teste/integracao/tsconfig.json && tsc-alias -p teste/integracao/tsconfig.json && node saida_teste/integracao/executar.js",
+		"testar:integracao": "tsc -p teste/integracao/tsconfig.json && tsc-alias -p teste/integracao/tsconfig.json && node saida_teste/teste/integracao/executar.js",
 		"documentar": "typedoc",
 		"construir": "webpack --mode production",
 		"observar": "webpack --mode development --watch",
