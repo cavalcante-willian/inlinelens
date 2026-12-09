@@ -40,6 +40,8 @@ export default defineConfig({
 				'src/adaptadores/vscode/decoracao/montarOpcoesDoGrupo.ts',
 				'src/adaptadores/vscode/decoracao/montarRenderOptionsDaMensagem.ts',
 				'src/adaptadores/vscode/eventos/listarDocumentosDoEvento.ts',
+				'src/adaptadores/vscode/notificacao/criarNotificadorDeAviso.ts',
+				'src/adaptadores/vscode/notificacao/criarNotificadorDeErro.ts',
 				'src/adaptadores/vscode/fronteira/protegerCallbackDoEditor.ts',
 			],
 			reporter: ['text', 'lcov'],

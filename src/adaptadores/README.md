@@ -81,6 +81,14 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   quando não há mensagem, porque o editor cria um estilo para cada combinação distinta. As peças que não dependem da
   classe do editor recebem o intervalo e o editor por estrutura, e rodam em Node. Um documento sem editor visível não
   recebe nada.
+- **`criarNotificadorDeAviso` e `criarNotificadorDeErro`** (em `vscode/notificacao/`): as implementações de
+  `NotificadorDeAviso` e de `NotificadorDeErro`, uma por porta, cada uma em arquivo próprio: a primeira mostra o texto
+  como uma mensagem de aviso, e a segunda como uma mensagem de erro. O texto chega pronto, em português, de quem decidiu
+  notificar, e é mostrado como veio. A promessa que o editor devolve só se resolve quando o usuário dispensa a
+  mensagem, então **não é esperada**: notificar não bloqueia quem notifica. Cada uma recebe a janela por estrutura, só
+  com o método do seu nível (`JanelaDeAvisos` e `JanelaDeErros`, uma por arquivo): o `window` do editor as satisfaz sem
+  conversão, e é a composição quem o entrega. Rodam em Node com uma janela falsa. A mensagem não leva atalho nem ação:
+  só informa.
 
 ## Estrutura
 
@@ -140,8 +148,13 @@ adaptadores/
 │   │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
 │   │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
 │   │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
-│   └── fronteira/
-│       └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
+│   ├── fronteira/
+│   │   └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
+│   └── notificacao/
+│       ├── criarNotificadorDeAviso.ts              # implementa NotificadorDeAviso; showWarningMessage, sem esperar
+│       ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
+│       ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
+│       └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
 └── README.md
 ```
 
@@ -206,7 +219,8 @@ Também em `teste/unitario/adaptadores/vscode/`: `decoracao/` (`agruparDecoracoe
 `aplicarDecoracoesNoEditor`, `IDS_DE_COR_DO_TEMA`, `montarOpcaoDeDecoracao`, `montarOpcoesDoGrupo` e
 `montarRenderOptionsDaMensagem`), `configuracao/acrescentarRegraNaListaDeExclusao.teste.ts`,
 `configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
-`eventos/listarDocumentosDoEvento.teste.ts` e `fronteira/protegerCallbackDoEditor.teste.ts`.
+`eventos/listarDocumentosDoEvento.teste.ts`, `fronteira/protegerCallbackDoEditor.teste.ts` e
+`notificacao/criarNotificadorDeAviso.teste.ts` e `notificacao/criarNotificadorDeErro.teste.ts`.
 
 ### Executar
 
@@ -218,11 +232,11 @@ pnpm exec vitest run teste/unitario/adaptadores
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
 os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, as sete de
-`vscode/decoracao/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
-de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o
-de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em
-Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca
-entra.
+`vscode/decoracao/`, as duas de `vscode/notificacao/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma
+exceção decidida em 2026-12-09 à regra de que `adaptadores` não tem gate numérico
+(`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o de que a cobertura dentro do editor mede
+o que foi executado e não o que foi verificado, não vale para o que roda em Node. A lista é por nome de arquivo: um
+arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entra.
 
 | Peça | Teste que a cobre |
 |---|---|
@@ -239,6 +253,7 @@ entra.
 | `acrescentarRegraNaListaDeExclusao` | `acrescentarRegraNaListaDeExclusao.teste.ts` (lista ausente, lista atual com a regra no fim, lista vazia, a recebida não é alterada, e o valor que não é lista de textos recusa) |
 | `descreverCausaDaRecusa` | `descreverCausaDaRecusa.teste.ts` (a mensagem de um `Error`, o próprio texto, e qualquer outro valor em texto) |
 | `lerFontesGravadasPeloUsuario` | `lerFontesGravadasPeloUsuario.teste.ts` (pede `exclusao.fontes`, devolve só o `globalValue`, ignora os outros escopos, devolve o valor como o usuário o deixou, e `undefined` sem valor ou sem a opção) |
+| `criarNotificadorDeAviso`, `criarNotificadorDeErro` | os dois `*.teste.ts` (o texto chega à janela como veio, uma mensagem por chamada, e a chamada não lança mesmo com a promessa do editor sem se resolver) |
 | `agruparDecoracoesPorSeveridade`, `montarRenderOptionsDaMensagem` | os dois `*.teste.ts` (as quatro severidades sempre, vazias quando sem decoração, ordem de entrada mantida; o texto sempre e a margem só quando existe, com `toStrictEqual`, que distingue campo ausente de `undefined`) |
 | `montarOpcaoDeDecoracao`, `montarOpcoesDoGrupo` | os dois `*.teste.ts` (`renderOptions` omitido sem texto, mesmo com margem; só o texto, ou texto e margem; o intervalo recebido, sem cópia; uma opção por decoração, na ordem, com o intervalo da própria linha) |
 | `aplicarDecoracoesNoEditor` | `aplicarDecoracoesNoEditor.teste.ts` (as quatro chamadas na ordem da mais grave para a menos grave, a lista vazia limpa, cada tipo só recebe a sua severidade, nada passa de uma aplicação para a seguinte) |
@@ -250,14 +265,18 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 | Peça sem teste próprio | Coberta junto de | Por quê |
 |---|---|---|
 | `EstadoDoAtraso`, `AtrasoCriado` | `criarAtrasoComDebounce` e as funções do atraso | interfaces; o estado é exercitado por cada função, e o par por quem a fábrica devolve |
+| `JanelaDeAvisos`, `JanelaDeErros` | `criarNotificadorDeAviso` e `criarNotificadorDeErro` | interfaces; cada janela é exercitada pelo notificador do seu nível |
 | `RenderOptionsDaMensagem`, `OpcaoDeDecoracao`, `EditorDeDecoracoes` | `montarRenderOptionsDaMensagem`, `montarOpcaoDeDecoracao` e `aplicarDecoracoesNoEditor` | interfaces; cada formato é exercitado por quem o monta ou o consome |
 
 ### Ainda não existe
 
 Registrado para quem mexer na camada não achar que foi esquecido:
 
-- **Os demais adaptadores que importam `vscode` em execução**: a notificação e o log em canal de saída. Cada um nasce
-  com o seu teste de integração, em `teste/integracao/suite/adaptadores/`.
+- **O log em canal de saída**, o último adaptador de porta que falta. Nasce com o seu teste de integração, em
+  `teste/integracao/suite/adaptadores/`.
+- **Um atalho nas mensagens**: a porta de aviso admite "um atalho para abrir as configurações", e hoje a mensagem só
+  informa. Um atalho precisa de uma ação, e uma ação que falha precisa de um registro, o que pede uma dependência a
+  mais.
 - **O desenho de verdade, visto**: o editor não oferece leitura das decorações, então nenhum teste vê o que aparece na
   tela. As cores (`IDS_DE_COR_DO_TEMA`) são identificadores de cor do próprio tema, provisórios, e a verificação visual
   manual ainda não foi feita. As cores próprias da extensão entram com o manifesto, e a escolha do usuário com o
@@ -281,3 +300,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#7` | O leitor de configuração (`criarLeitorDeConfiguracaoDoEditor`). |
 | `#8` | O escritor de configuração (`criarEscritorDeConfiguracaoDoEditor`), que grava no escopo do usuário e converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`. |
 | `#9` | O desenhista de decorações (`criarDesenhistaDeDecoracoesDoEditor`), dono dos quatro tipos de decoração. |
+| `#10` | Os notificadores de aviso e de erro (`criarNotificadorDeAviso` e `criarNotificadorDeErro`). |

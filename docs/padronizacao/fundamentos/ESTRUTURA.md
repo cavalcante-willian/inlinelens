@@ -320,6 +320,11 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
     ├── fronteira/
     │   └── protegerCallbackDoEditor.ts             # único catch que não converte para variante — ver ERROS.md
+    ├── notificacao/
+    │   ├── criarNotificadorDeAviso.ts              # implementa NotificadorDeAviso; showWarningMessage, sem esperar
+    │   ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
+    │   ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
+    │   └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
     └── (o restante, abaixo, ainda não existe)
 
 # O que falta de adaptadores, como esboço:
@@ -331,8 +336,6 @@ src/adaptadores/vscode/
 │   ├── code_lens/
 │   ├── comandos/                            # um arquivo por comando registrado
 │   │   └── registrarComandoAlternar.ts
-│   ├── notificacao/
-│   │   └── NotificadorNoEditor.ts           # implementa as duas portas de notificação
 │   └── log/
 │       └── RegistradorNoCanalDeSaida.ts     # implementa as três portas de log
 
@@ -516,6 +519,7 @@ teste/
     │   │   ├── EscritorDeConfiguracaoDoEditor.teste.ts  # grava no escopo do usuário; relê; não sobrescreve; rejeição
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
+    │   │   ├── NotificadoresNoEditor.teste.ts          # com o window de verdade, as chamadas voltam na hora
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
     │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
