@@ -1,0 +1,11 @@
+{
+	"name": "extensao-minima",
+	"publisher": "teste",
+	"version": "0.0.1",
+	"private": true,
+	"engines": {
+		"vscode": "^1.142.0"
+	},
+	"main": "./extensao.js",
+	"activationEvents": []
+}
