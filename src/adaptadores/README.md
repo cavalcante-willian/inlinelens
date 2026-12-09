@@ -50,6 +50,12 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   evento a `normalizarDocumento` e descarta, com um aviso só com a variante, o que não tem identidade; o callback passa
   por `protegerCallbackDoEditor`. Recebe as dependências (`DependenciasDoObservadorDeDiagnosticos`: a estratégia e as
   portas de aviso e de erro) e devolve um `Descartavel`.
+- **`observarMudancaDeConfiguracao`** (em `vscode/eventos/`): escuta `onDidChangeConfiguration` e chama `aoMudar` só
+  quando a mudança atinge a seção observada (`affectsConfiguration`): o editor avisa de toda mudança de configuração,
+  de qualquer extensão. `aoMudar` não recebe argumento, porque quem reage lê a configuração de novo. O callback passa
+  por `protegerCallbackDoEditor`: uma falha de quem reage vai ao log de erro e o observador continua ativo. Recebe as
+  dependências (`DependenciasDoObservadorDeConfiguracao`: a seção, o `aoMudar` e a porta de erro) e devolve um
+  `Descartavel`. Importa `vscode` em execução, então fica fora do gate e é provado no editor.
 - **`protegerCallbackDoEditor`** (em `vscode/fronteira/`): o único `catch` que **não** converte a falha numa variante,
   porque, nesse ponto, ela é um defeito. Envolve o que o editor chama: a operação roda na hora, e o que ela lança ou
   rejeita chega a `aoFalhar` com a causa original, sem atravessar para o editor e sem virar um estado "normal". No
@@ -165,8 +171,10 @@ adaptadores/
 │       ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
 │       └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
 │   ├── eventos/
+│   │   ├── DependenciasDoObservadorDeConfiguracao.ts  # a seção, o que fazer ao mudar e a porta de erro
 │   │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
 │   │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+│   │   ├── observarMudancaDeConfiguracao.ts        # escuta o evento e avisa quando a seção da extensão muda
 │   │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
 │   ├── fronteira/
 │   │   └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
@@ -350,3 +358,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#12` | Sem mudança de código nesta camada: o manifesto passa a registrar a seção `inlinelens` que o leitor e o escritor de configuração usam. |
 | `#13` | A leitura da área visível de um documento (`lerAreaVisivelDoDocumento` e `reunirAreaVisivel`), que o pedido de atualização das decorações carrega. |
 | `#14` | A lista dos documentos dos editores visíveis (`listarDocumentosVisiveis`), para a primeira atualização na ativação. |
+| `#16` | O observador de mudança de configuração (`observarMudancaDeConfiguracao`), para recarregar a extensão quando a seção dela muda. |
