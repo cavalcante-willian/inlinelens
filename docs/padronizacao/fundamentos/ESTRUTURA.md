@@ -281,7 +281,12 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 └── vscode/                             #   tudo que importa `vscode` mora aqui
     ├── configuracao/
-    │   └── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
+    │   ├── acrescentarRegraNaListaDeExclusao.ts    # a lista atual + a regra → a lista nova; valor inválido recusa
+    │   ├── criarEscritorDeConfiguracaoDoEditor.ts  # implementa EscritorDeConfiguracao; orquestra os três passos
+    │   ├── criarLeitorDeConfiguracaoDoEditor.ts    # implementa LeitorDeConfiguracao; lê a seção por get, como unknown
+    │   ├── descreverCausaDaRecusa.ts               # a causa da rejeição do editor, em texto, para o log
+    │   ├── gravarListaDeExclusaoNoEditor.ts        # grava no escopo do usuário; rejeição vira ErroDeEscrita
+    │   └── lerFontesGravadasPeloUsuario.ts         # o globalValue de exclusao.fontes, sem a mescla dos escopos
     ├── diagnosticos/
     │   ├── converterCodigoDoDiagnostico.ts         # o code (texto, número ou objeto) → string | undefined
     │   ├── converterDiagnostico.ts                 # o diagnóstico do editor → Diagnostico; linha inválida recusa
@@ -306,8 +311,6 @@ src/adaptadores/vscode/
 │   │   ├── DesenhistaDeDecoracoesDoEditor.ts #  implementa DesenhistaDeDecoracoes; dono dos tipos de decoração
 │   │   ├── criarTiposDeDecoracao.ts
 │   │   └── tema/                            # cores e estilos do tema do editor
-│   ├── configuracao/                        #   o leitor já existe (acima); falta o escritor
-│   │   └── EscritorDeConfiguracaoDoEditor.ts
 │   ├── gutter/                              # ícones na margem lateral
 │   ├── barra_de_status/
 │   ├── hover/                               # dica ao passar o ponteiro
@@ -495,6 +498,7 @@ teste/
     ├── extensao_minima/                 #   extensão sem código: carrega o executor e registra as opções `caracterizacao.*`
     ├── suite/
     │   ├── adaptadores/                 #   cada adaptador que importa `vscode`, verificado contra o editor
+    │   │   ├── EscritorDeConfiguracaoDoEditor.teste.ts  # grava no escopo do usuário; relê; não sobrescreve; rejeição
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
