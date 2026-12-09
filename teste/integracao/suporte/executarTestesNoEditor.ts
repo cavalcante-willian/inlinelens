@@ -36,6 +36,7 @@ export async function executarTestesNoEditor(
 		launchArgs: [...montarArgumentosDoEditor(pastaDeDados, espaco)],
 		extensionTestsEnv: {
 			ESPACO_DE_TRABALHO: espaco,
+			PASTA_DE_DADOS: pastaDeDados,
 			...(/^\d+\.\d+\.\d+$/u.test(versao) ? { VERSAO_PEDIDA: versao } : {}),
 		},
 	})

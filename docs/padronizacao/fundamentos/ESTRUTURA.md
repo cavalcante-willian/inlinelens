@@ -320,6 +320,18 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia
     ├── fronteira/
     │   └── protegerCallbackDoEditor.ts             # único catch que não converte para variante — ver ERROS.md
+    ├── log/
+    │   ├── CanalDeAviso.ts                         # só o warn do canal, por estrutura
+    │   ├── CanalDeErro.ts                          # só o error do canal, por estrutura
+    │   ├── CanalDeInfo.ts                          # só o info do canal, por estrutura
+    │   ├── criarRegistradorDeAviso.ts              # implementa RegistradorDeAviso; a linha vai ao warn
+    │   ├── criarRegistradorDeErro.ts               # implementa RegistradorDeErro; a linha e, depois, a causa
+    │   ├── criarRegistradorDeInfo.ts               # implementa RegistradorDeInfo; a linha vai ao info
+    │   ├── formatarContextoDeLog.ts                # os metadados em pares chave=valor, sem os ausentes
+    │   ├── formatarValorDoContexto.ts              # o texto entre aspas, como JSON; número e booleano crus
+    │   ├── listarCausaDaFalha.ts                   # a causa numa lista de zero ou um item
+    │   ├── montarLinhaDeLog.ts                     # a mensagem e, quando há, os metadados
+    │   └── normalizarCausaDaFalha.ts               # o Error como está; qualquer outro valor em texto
     ├── notificacao/
     │   ├── criarNotificadorDeAviso.ts              # implementa NotificadorDeAviso; showWarningMessage, sem esperar
     │   ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
@@ -336,8 +348,7 @@ src/adaptadores/vscode/
 │   ├── code_lens/
 │   ├── comandos/                            # um arquivo por comando registrado
 │   │   └── registrarComandoAlternar.ts
-│   └── log/
-│       └── RegistradorNoCanalDeSaida.ts     # implementa as três portas de log
+│   └── (o log já existe, acima)
 
 src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
 ├── criarEstrategiaDeAtraso.ts
@@ -520,10 +531,12 @@ teste/
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
     │   │   ├── NotificadoresNoEditor.teste.ts          # com o window de verdade, as chamadas voltam na hora
+    │   │   ├── RegistradoresNoCanalDeSaida.teste.ts    # as três portas num canal de verdade, lido do arquivo dele
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
     │   │   ├── AmbienteDoEditor.teste.ts          # confere que o executor subiu a versão pedida
     │   │   ├── ArgumentoDeLinkDeComando.teste.ts  # o argumento do link clicado chega como objeto novo
+    │   │   ├── CanalDeLog.teste.ts                # canal tipo log: arquivo, níveis, pilha só como argumento principal
     │   │   ├── CodigoDoDiagnostico.teste.ts       # Diagnostic.code: texto, número, objeto ou nenhum
     │   │   ├── ColunaDoEditor.teste.ts            # viewColumn: primeira coluna, ou undefined na diferença
     │   │   ├── ComandosEmbutidos.teste.ts         # os comandos embutidos usados existem
@@ -543,6 +556,8 @@ teste/
     │   ├── enderecoDoEspaco.ts                 # a Uri de um arquivo de exemplo
     │   ├── escutarDiagnosticos.ts              # começa a registrar os eventos de diagnósticos
     │   ├── gravarConfiguracaoDoUsuario.ts      # grava uma opção no escopo do usuário isolado do teste
+    │   ├── lerLinhasDoLogDoCanal.ts            # as linhas que um canal de log gravou, lidas do arquivo dele
+    │   ├── listarArquivosComNome.ts            # os arquivos de uma pasta, em qualquer profundidade, por trecho do nome
     │   ├── OPCOES_DA_EXTENSAO_MINIMA.ts        # as opções que o manifesto da extensão mínima registra
     │   ├── executarMocha.ts                    # roda o Mocha e rejeita se algum teste falhou
     │   ├── executarTestesNoEditor.ts           # sobe o editor na versão pedida e roda a suíte dentro dele
