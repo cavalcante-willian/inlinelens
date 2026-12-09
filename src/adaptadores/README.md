@@ -45,6 +45,16 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   mensagem do problema, e sem derrubar os outros. O parâmetro dessas conversões é `DiagnosticoDoEditor`, uma interface
   por estrutura com só os campos usados, que o `Diagnostic` do editor satisfaz sem conversão: é o que deixa as duas
   rodarem em Node. Só `criarFonteDeDiagnosticosDoEditor` importa `vscode` em execução.
+- **`observarMudancaDeDiagnosticos`** (em `vscode/eventos/`): escuta `onDidChangeDiagnostics` e avisa a
+  `EstrategiaDeAtraso` dos documentos afetados. Só traduz o evento: `listarDocumentosDoEvento` leva cada endereço do
+  evento a `normalizarDocumento` e descarta, com um aviso só com a variante, o que não tem identidade; o callback passa
+  por `protegerCallbackDoEditor`. Recebe as dependências (`DependenciasDoObservadorDeDiagnosticos`: a estratégia e as
+  portas de aviso e de erro) e devolve um `Descartavel`.
+- **`protegerCallbackDoEditor`** (em `vscode/fronteira/`): o único `catch` que **não** converte a falha numa variante,
+  porque, nesse ponto, ela é um defeito. Envolve o que o editor chama: a operação roda na hora, e o que ela lança ou
+  rejeita chega a `aoFalhar` com a causa original, sem atravessar para o editor e sem virar um estado "normal". No
+  observador, `aoFalhar` registra a causa em nível de erro e **não notifica o usuário**, porque evento só vai ao log.
+  Não importa `vscode`.
 
 ## Estrutura
 
@@ -76,6 +86,12 @@ adaptadores/
 │       ├── listarDiagnosticosConvertidos.ts        # converte a lista; descarta e avisa o de linha inválida
 │       ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
 │       └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
+│   ├── eventos/
+│   │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
+│   │   ├── listarDocumentosDoEvento.ts             # endereços do evento → Documento; descarta e avisa o vazio
+│   │   └── observarMudancaDeDiagnosticos.ts        # escuta o evento e avisa a estratégia; devolve o Descartavel
+│   └── fronteira/
+│       └── protegerCallbackDoEditor.ts             # a falha inesperada vai a aoFalhar, com a causa
 └── README.md
 ```
 
@@ -136,6 +152,9 @@ teste/unitario/adaptadores/
         └── normalizarDocumento.teste.ts
 ```
 
+Também em `teste/unitario/adaptadores/vscode/`: `eventos/listarDocumentosDoEvento.teste.ts` e
+`fronteira/protegerCallbackDoEditor.teste.ts`.
+
 ### Executar
 
 ```bash
@@ -145,7 +164,8 @@ pnpm exec vitest run teste/unitario/adaptadores
 ### Cobertura
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
-os arquivos de `atraso/` e as sete peças puras de `vscode/diagnosticos/`. É uma exceção decidida em 2026-12-09 à regra
+os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/` e as duas de `vscode/eventos/` e
+`vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra
 de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o
 de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que roda em
 Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução nunca
@@ -162,6 +182,8 @@ entra.
 | `normalizarDocumento` | `normalizarDocumento.teste.ts` (a forma textual é o documento, dois objetos iguais dão o mesmo, vazio é `DocumentoInvalido`) |
 | `converterDiagnostico` | `converterDiagnostico.teste.ts` (o mínimo sem fonte nem código, fonte e código quando existem, várias linhas, código desconhecido é ausência, linha inicial ou final inválida recusa com o valor recebido) |
 | `listarDiagnosticosConvertidos` | `listarDiagnosticosConvertidos.teste.ts` (lista vazia, ordem de entrada, descarta o inválido e mantém os outros, um aviso por descarte só com a variante) |
+| `listarDocumentosDoEvento` | `listarDocumentosDoEvento.teste.ts` (evento vazio, ordem do evento, descarta o endereço vazio e mantém os outros, um aviso por descarte só com a variante) |
+| `protegerCallbackDoEditor` | `protegerCallbackDoEditor.teste.ts` (roda na hora com os argumentos, sucesso não aciona `aoFalhar`, o que lança e a rejeição assíncrona chegam com a causa, sem lançar) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
 
@@ -175,10 +197,11 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 
 - **Os demais adaptadores que importam `vscode` em execução**: o leitor e o escritor de configuração (o escritor é o
   único `catch` que converte a rejeição do editor em `ConfiguracaoRecusadaPeloEditor`), `DesenhistaDeDecoracoesDoEditor`
-  (dono dos tipos de decoração do editor), a notificação, o log em canal de saída e `protegerCallbackDoEditor`. Cada um
-  nasce com o seu teste de integração, em `teste/integracao/suite/adaptadores/`.
-- **O observador de mudança de diagnósticos**: a fonte só **lê** os diagnósticos; escutar o evento do editor e chamar
-  a estratégia de atraso é de um observador próprio, e ligar tudo é da composição.
+  (dono dos tipos de decoração do editor), a notificação e o log em canal de saída. Cada um nasce com o seu teste de
+  integração, em `teste/integracao/suite/adaptadores/`.
+- **Ligar tudo**: o observador, a fonte e o atraso existem, mas quem escolhe uma só vez qual adaptador cada porta
+  recebe é a composição, e quem a chama é `extensao.ts`. Nenhum dos dois existe, e o observador ainda não é
+  chamado por ninguém.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
@@ -189,3 +212,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 |---|---|
 | `#3` | Cria a camada, só com o que roda em Node: `atraso` (`criarAtrasoComDebounce`) e as conversões puras de `vscode/diagnosticos`. Nenhuma outra camada depende dela ainda. |
 | `#5` | Primeiro adaptador que chama a API do editor: `criarFonteDeDiagnosticosDoEditor`, com `converterDiagnostico` e `listarDiagnosticosConvertidos`. |
+| `#6` | O observador de mudança de diagnósticos (`observarMudancaDeDiagnosticos`) e a fronteira de callback do editor (`protegerCallbackDoEditor`). |
