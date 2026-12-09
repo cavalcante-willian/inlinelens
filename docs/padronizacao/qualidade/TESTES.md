@@ -228,7 +228,8 @@ que recebem o diagnóstico por estrutura e não por classe), mais
 `vscode/configuracao/descreverCausaDaRecusa`,
 `vscode/configuracao/lerFontesGravadasPeloUsuario`, as sete de
 `vscode/decoracao` (que recebem o editor e o intervalo por estrutura), as duas
-de `vscode/notificacao` (que recebem a janela por estrutura),
+de `vscode/notificacao` (que recebem a janela por estrutura), as oito de
+`vscode/log` (que recebem o canal por estrutura),
 `vscode/eventos/listarDocumentosDoEvento` e
 `vscode/fronteira/protegerCallbackDoEditor`. O
 argumento acima não vale para elas, porque o teste roda em Node e prova o

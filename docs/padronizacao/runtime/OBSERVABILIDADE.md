@@ -67,9 +67,13 @@ um `Diagnostico` ou um documento inteiro "para ajudar a depurar" não compila
 
 ### Adaptador
 
-`RegistradorNoCanalDeSaida` implementa as três portas sobre um **canal de
-saída do tipo log** do editor (`window.createOutputChannel` com a opção de
-log). Esse tipo de canal tem níveis, e o **nível é controlado pelo próprio
+Os três registradores (`criarRegistradorDeInfo`, `criarRegistradorDeAviso`
+e `criarRegistradorDeErro`, um por porta e cada um em arquivo próprio)
+escrevem sobre um **canal de saída do tipo log** do editor
+(`window.createOutputChannel` com a opção de log), que a composição cria e
+libera. A linha é a mensagem seguida dos metadados em pares `chave=valor`,
+com o texto entre aspas, e a causa de um erro vai numa chamada à parte, para
+o canal escrever a pilha. Esse tipo de canal tem níveis, e o **nível é controlado pelo próprio
 editor** pelo usuário, sem recompilar — o equivalente de ligar e desligar
 logs de alto volume sem tocar no código. O canal é um recurso do editor, com
 dono e liberação (ver [`codigo/TYPESCRIPT.md`](../codigo/TYPESCRIPT.md)).
