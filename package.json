@@ -43,6 +43,13 @@
 		}
 	},
 	"contributes": {
+		"commands": [
+			{
+				"command": "inlinelens.excluirProblema",
+				"title": "Excluir o problema da linha do cursor",
+				"category": "InlineLens"
+			}
+		],
 		"configuration": {
 			"title": "InlineLens",
 			"properties": {
