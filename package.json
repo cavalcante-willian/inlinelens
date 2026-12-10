@@ -125,6 +125,7 @@
 		"verificar:formato": "prettier --check .",
 		"testar": "vitest run",
 		"testar:cobertura": "vitest run --coverage",
+		"gerar:traducao": "vitest run --update teste/unitario/coerencia/CatalogoDeTraducaoDoTypescript.teste.ts",
 		"testar:integracao": "tsc -p teste/integracao/tsconfig.json && tsc-alias -p teste/integracao/tsconfig.json && node saida_teste/teste/integracao/executar.js",
 		"documentar": "typedoc",
 		"construir": "webpack --mode production",
