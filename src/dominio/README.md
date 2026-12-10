@@ -211,6 +211,7 @@ dominio
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── traducao/
 │   ├── acharProximaParte.ts                 # onde o próximo trecho fixo do modelo começa no texto
+│   ├── associarArgumentos.ts                # o valor de cada argumento, pelo número dele no modelo
 │   ├── avancarNaBusca.ts                    # um passo da busca dos argumentos no texto
 │   ├── CatalogoDeTraducao.ts                # os modelos de uma fonte numa língua, por código (um Map)
 │   ├── casarComModelo.ts                    # os argumentos que um texto tem num modelo, ou a ausência
@@ -218,8 +219,10 @@ dominio
 │   ├── lerArgumentosDoTexto.ts              # a busca dos trechos fixos, sem expressão regular
 │   ├── LIMITE_DE_TEXTO_PARA_TRADUCAO.ts     # a linha maior que isto fica como veio
 │   ├── ModeloCompilado.ts                   # os trechos fixos, a ordem dos argumentos e o modelo traduzido
+│   ├── percorrerTrechosDoModelo.ts          # os trechos do meio do modelo, um a um, capturando os argumentos
 │   ├── preencherModelo.ts                   # os argumentos no modelo traduzido, sem interpretar o valor
 │   ├── ProgressoDaBusca.ts                  # onde a busca está e o que já leu
+│   ├── substituirArgumentos.ts              # troca cada {n} pelo valor, com uma função
 │   ├── traduzirComModelo.ts                 # lê pelo modelo original e preenche o traduzido
 │   ├── traduzirLinha.ts                     # pelo código e, senão, pela busca única; mantém o recuo
 │   └── traduzirMensagem.ts                  # a mensagem inteira, linha por linha
@@ -413,8 +416,8 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `lerTextoNaoVazio`, `lerInteiroAPartirDe`, `lerListaDeTextos` | os três `*.teste.ts` de mesmo nome |
 | `ehMargemValida`, `lerMargem`, `lerConfiguracaoDeMensagem` | os três `*.teste.ts` em `configuracao/mensagem/` (inclui a medida que tenta levar outra regra de CSS) |
 | `lerConfiguracaoDeExclusao`, `lerConfiguracaoDeAtraso` | os dois `*.teste.ts` em `configuracao/exclusao/` e `configuracao/atraso/` |
-| `compilarModelo`, `acharProximaParte`, `preencherModelo` | os três `*.teste.ts` de mesmo nome (os trechos fixos e a ordem dos argumentos, o trecho que não pode deixar o argumento vazio, os valores copiados sem interpretar `$&`, e o modelo que pede um argumento sem valor) |
-| `casarComModelo`, `lerArgumentosDoTexto`, `avancarNaBusca` | `casarComModelo.teste.ts` (texto fixo, um e vários argumentos, fora de ordem, argumento que contém o trecho seguinte, caracteres especiais literais, cada falha de começo, fim, tamanho e trecho do meio, e um texto longo que não casa terminando na hora) |
+| `compilarModelo`, `acharProximaParte`, `preencherModelo`, `substituirArgumentos` | os três `*.teste.ts` de mesmo nome (`substituirArgumentos` é exercitada por `preencherModelo`) (os trechos fixos e a ordem dos argumentos, o trecho que não pode deixar o argumento vazio, os valores copiados sem interpretar `$&`, e o modelo que pede um argumento sem valor) |
+| `casarComModelo`, `lerArgumentosDoTexto`, `avancarNaBusca`, `percorrerTrechosDoModelo`, `associarArgumentos` | `casarComModelo.teste.ts` (texto fixo, um e vários argumentos, fora de ordem, argumento que contém o trecho seguinte, caracteres especiais literais, cada falha de começo, fim, tamanho e trecho do meio, e um texto longo que não casa terminando na hora) |
 | `traduzirComModelo` | `traduzirComModelo.teste.ts` (traduz, traduz fora de ordem, não casa e modelo traduzido que pede um argumento inexistente) |
 | `traduzirLinha`, `LIMITE_DE_TEXTO_PARA_TRADUCAO` | `traduzirLinha.teste.ts` (pelo código, recuo mantido, pela busca nas linhas de continuação, código ausente ou desconhecido, `constructor` e `__proto__`, ambíguo sem o código e decidido por ele, e linha acima do limite) |
 | `traduzirMensagem` | `traduzirMensagem.teste.ts` (uma linha, mensagem encadeada com recuo, a linha desconhecida mantida, mensagem sem tradução igual, vazia e com linhas vazias) |
@@ -444,3 +447,4 @@ chaves e os mesmos valores padrão: depende de o manifesto declarar as opções 
 | `#2` | Acrescenta o que a camada `aplicacao` consome: `visibilidade` (`AreaVisivel`, `estaNaAreaVisivel`, `selecionarGruposComMensagem`); `Documento`, `ehDocumentoValido` e `lerDocumento` em `valor`; `ConfiguracaoRecusadaPeloEditor`, `DiagnosticoNaoExcluivel`, `DocumentoInvalido`, `ErroDeEscrita` e `ErroDeExclusao` em `erro`; `removerDiagnosticosExcluidos` e `montarTextoDeExclusao` em `exclusao`; `acharDiagnosticoMaisGrave` em `diagnostico`; e `listarErroDoResultado` em `resultado`. Só acrescenta: nenhum item existente mudou de assinatura. |
 | `#18` | Acrescenta `SemEditorAtivo` e `SemProblemaNaLinha` em `erro`, que entram na união `ErroDeExclusao`, e `listarValorDoResultado` em `resultado`. Quem trata `ErroDeExclusao` por variante passa a precisar descrever as duas novas. |
 | `#21` | Acrescenta `traducao`: o tradutor de mensagens por modelos (`traduzirMensagem`, `traduzirLinha`, `traduzirComModelo`, `casarComModelo`, `preencherModelo` e `compilarModelo`), com `CatalogoDeTraducao` e `ModeloCompilado`. Só acrescenta: nada existente mudou, e nada o usa ainda. |
+| `#22` | Reestrutura, sem mudar comportamento, três funções de `traducao` que embutiam uma chamada longa num ternário: `casarComModelo`, `lerArgumentosDoTexto` e `preencherModelo` passam a delegar a `associarArgumentos`, `percorrerTrechosDoModelo` e `substituirArgumentos`. |

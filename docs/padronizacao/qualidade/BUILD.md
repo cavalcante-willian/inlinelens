@@ -218,9 +218,10 @@ construir.
 ## O Que Vai no Pacote
 
 O arquivo instalável contém **só** o necessário para executar: o código
-empacotado, o manifesto, `LICENSE`, `README.md` e os recursos estáticos de
-`img/`. O `.vscodeignore` é uma **lista de permissão**, não de exclusão — ignora
-tudo e libera apenas o que entra:
+empacotado, o manifesto, `LICENSE`, `README.md`, os recursos estáticos de
+`img/` e os catálogos de tradução de `catalogos/`, com a licença e o aviso de
+origem de cada um. O `.vscodeignore` é uma **lista de permissão**, não de
+exclusão — ignora tudo e libera apenas o que entra:
 
 ```text
 **
@@ -229,6 +230,7 @@ tudo e libera apenas o que entra:
 !README.md
 !LICENSE
 !img/**
+!catalogos/**
 dist/**/*.map
 ```
 

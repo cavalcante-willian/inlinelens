@@ -310,6 +310,38 @@ falhar.
 
 ---
 
+## Coerência dos Catálogos de Tradução
+
+Os catálogos de `catalogos/{fonte}/` (hoje `typescript/original.json` e
+`typescript/pt-br.json`) são **gerados** a partir das tabelas do compilador
+instalado, e `teste/unitario/coerencia/CatalogoDeTraducaoDoTypescript.teste.ts`
+os confere. O teste usa `toMatchFileSnapshot` do Vitest, e por isso é ao mesmo
+tempo o gerador e o verificador:
+
+- `pnpm run gerar:traducao` roda o teste com `--update` e **escreve** os
+  arquivos; é o que se faz ao atualizar o `typescript`;
+- sem `--update` (a CI, o `pnpm test`), o teste **falha** quando um arquivo
+  difere do que o compilador instalado produz, e a mensagem mostra a linha que
+  divergiu. Confirmado por mutação: estragar uma entrada de `pt-br.json` faz o
+  teste falhar, e o gerador a restaura;
+- toda tradução tem o modelo em inglês correspondente, e quase todo modelo do
+  compilador tem tradução;
+- com o código do diagnóstico, o tradutor traduz **cada** modelo do compilador
+  exatamente como a tabela oficial, com argumentos de amostra (2127 de 2127);
+- sem o código, a busca só pelo texto **nunca** traduz errado: ou acha a
+  tradução do modelo certo, ou deixa o texto como veio. Acha a tradução da
+  grande maioria (mais de 95%), e o resto é o ambíguo;
+- duas mensagens encadeadas reais de tipos incompatíveis saem traduzidas em
+  todas as linhas, e um nome com `$&` é copiado como está.
+
+As peças que leem o compilador (`lerModelosOriginaisDoTypescript`,
+`lerModelosTraduzidosDoTypescript`, `serializarModelos`) ficam em
+`teste/fixtures/traducao/`. Os arquivos gerados ficam fora do Prettier e do
+`editorconfig-checker` (as mensagens passam de 120 colunas) e levam
+`linguist-generated`.
+
+---
+
 ## O Que a Integração Cobre — e o Que Não Consegue
 
 O que `teste/integracao/` verifica, dentro do editor real:
