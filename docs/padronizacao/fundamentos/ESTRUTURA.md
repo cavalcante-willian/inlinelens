@@ -179,6 +179,20 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── listarValorDoResultado.ts            # o valor numa lista de zero ou um item, para reagir só ao sucesso
 │   ├── Resultado.ts                         # sucesso ou falha, como dado
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
+├── traducao/
+│   ├── acharProximaParte.ts                 # onde o próximo trecho fixo do modelo começa no texto
+│   ├── avancarNaBusca.ts                    # um passo da busca dos argumentos no texto
+│   ├── CatalogoDeTraducao.ts                # os modelos de uma fonte numa língua, por código (um Map)
+│   ├── casarComModelo.ts                    # os argumentos que um texto tem num modelo, ou a ausência
+│   ├── compilarModelo.ts                    # o par de modelos, nos trechos fixos e nos argumentos
+│   ├── lerArgumentosDoTexto.ts              # a busca dos trechos fixos, sem expressão regular
+│   ├── LIMITE_DE_TEXTO_PARA_TRADUCAO.ts     # a linha maior que isto fica como veio
+│   ├── ModeloCompilado.ts                   # os trechos fixos, a ordem dos argumentos e o modelo traduzido
+│   ├── preencherModelo.ts                   # os argumentos no modelo traduzido, sem interpretar o valor
+│   ├── ProgressoDaBusca.ts                  # onde a busca está e o que já leu
+│   ├── traduzirComModelo.ts                 # lê pelo modelo original e preenche o traduzido
+│   ├── traduzirLinha.ts                     # pelo código e, senão, pela busca única; mantém o recuo
+│   └── traduzirMensagem.ts                  # a mensagem inteira, linha por linha
 ├── transmutacao/
 │   ├── acharPrimeiraTransmutacaoQueCasa.ts  # a primeira, na ordem da configuração
 │   ├── AlvoDaTransmutacao.ts                # os critérios que o diagnóstico precisa cumprir
