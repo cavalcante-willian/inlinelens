@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { garantirPresente } from '@/dominio/invariante/garantirPresente';
 
 import { listarArquivosComNome } from './listarArquivosComNome';
+import { separarLinhasDoLog } from './separarLinhasDoLog';
 
 /**
  * Lê as linhas que um canal de log escreveu no arquivo dele, dentro da pasta de dados do editor do teste.
@@ -22,7 +23,5 @@ export function lerLinhasDoLogDoCanal(nomeDoCanal: string): readonly string[] {
 		`o arquivo de log do canal ${nomeDoCanal} existe`,
 	);
 
-	return readFileSync(arquivo, 'utf8')
-		.split('\n')
-		.filter(linha => linha !== '');
+	return separarLinhasDoLog(readFileSync(arquivo, 'utf8'));
 }
