@@ -2,6 +2,7 @@ import type { DecoracaoDeLinha } from '@/aplicacao/portas/decoracao/DecoracaoDeL
 import type { ConfiguracaoDeMensagem } from '@/dominio/configuracao/mensagem/ConfiguracaoDeMensagem';
 import type { GrupoPorLinha } from '@/dominio/diagnostico/GrupoPorLinha';
 import { acharDiagnosticoMaisGrave } from '@/dominio/diagnostico/acharDiagnosticoMaisGrave';
+import type { CatalogosDeTraducao } from '@/dominio/traducao/CatalogosDeTraducao';
 
 import { montarTextoDaLinha } from './montarTextoDaLinha';
 
@@ -15,14 +16,16 @@ import { montarTextoDaLinha } from './montarTextoDaLinha';
  * @param grupo - os diagnósticos da linha, já ordenados por gravidade
  * @param comTexto - `true` quando a linha recebe mensagem, o que não acontece acima do limite de mensagens
  * @param configuracao - o modelo, o máximo de caracteres e a margem da mensagem
+ * @param catalogos - os catálogos de tradução em uso, por fonte
  * @returns a decoração da linha
  */
 export function montarDecoracaoDaLinha(
 	grupo: GrupoPorLinha,
 	comTexto: boolean,
 	configuracao: ConfiguracaoDeMensagem,
+	catalogos: CatalogosDeTraducao,
 ): DecoracaoDeLinha {
-	const texto = comTexto ? montarTextoDaLinha(grupo, configuracao) : undefined;
+	const texto = comTexto ? montarTextoDaLinha(grupo, configuracao, catalogos) : undefined;
 	return {
 		linha: grupo.linha,
 		severidade: acharDiagnosticoMaisGrave(grupo).severidade,

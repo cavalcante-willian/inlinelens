@@ -23,14 +23,14 @@ export function atualizarDecoracoes(
 	dependencias: DependenciasDeAtualizarDecoracoes,
 	pedido: PedidoDeAtualizacao,
 ): void {
-	const { fonte, desenhista, memoria, registradorDeInfo, memoriaDoLimite } = dependencias;
+	const { fonte, desenhista, memoria, registradorDeInfo, memoriaDoLimite, catalogos } = dependencias;
 	const { documento, areaVisivel, carregada } = pedido;
 	const configuracaoDeMensagem = carregada.configuracao.mensagem;
 
 	const diagnosticos = removerDiagnosticosExcluidos(fonte.obter(documento), carregada.regrasDeExclusao);
 	const grupos = agruparDiagnosticosPorLinha(diagnosticos);
 	const gruposComTexto = selecionarGruposComMensagem(grupos, configuracaoDeMensagem.maximoDeMensagens, areaVisivel);
-	const decoracoes = montarDecoracoesDoDocumento(grupos, gruposComTexto, configuracaoDeMensagem);
+	const decoracoes = montarDecoracoesDoDocumento(grupos, gruposComTexto, configuracaoDeMensagem, catalogos);
 
 	registrarLimiteDeMensagens(registradorDeInfo, memoriaDoLimite, documento, grupos.length - gruposComTexto.length);
 	filtrarDecoracoesRepetidas(memoria, documento, decoracoes).forEach(novas => {

@@ -2,6 +2,7 @@ import { listarDocumentosVisiveis } from '@/adaptadores/vscode/visibilidade/list
 import type { Descartavel } from '@/aplicacao/concorrencia/Descartavel';
 import type { SerializadorDeOperacoes } from '@/aplicacao/concorrencia/SerializadorDeOperacoes';
 import type { FiltroDeAvisoRepetido } from '@/aplicacao/configuracao/FiltroDeAvisoRepetido';
+import type { CatalogoDeTraducao } from '@/dominio/traducao/CatalogoDeTraducao';
 
 import type { LogCriado } from './LogCriado';
 import { carregarConfiguracaoDaExtensao } from './carregarConfiguracaoDaExtensao';
@@ -33,7 +34,8 @@ export function montarAtualizacao(
 	serializador: SerializadorDeOperacoes,
 ): Descartavel {
 	const carregada = carregarConfiguracaoDaExtensao(log, filtro);
-	const decoracao = criarDecoracaoDaExtensao(log);
+	const catalogos = new Map<string, CatalogoDeTraducao>();
+	const decoracao = criarDecoracaoDaExtensao(log, catalogos);
 	const atraso = criarAtrasoDaExtensao(carregada, decoracao, log);
 	const observadores = observarEditorDaExtensao(atraso, decoracao, log);
 	const comandos = registrarComandosDaExtensao(carregada, decoracao, log, serializador);
