@@ -43,12 +43,10 @@ fluxo de CI. A ordem vai do mais barato ao mais caro, para falhar cedo:
    segunda pega mudança de comportamento do editor. Em Linux sem tela, exigem
    um servidor gráfico virtual.
 
-As trilhas 6 e 7 estão **desligadas** por enquanto: o job só roda se a variável
-do repositório `EMPACOTAMENTO_ATIVO` (ou `INTEGRACAO_ATIVA`) valer `true`, e sem
-ela fica `skipped`, que o gate aceita. Empacotar é das últimas etapas, e não há
-o que empacotar nem o que subir num editor. O `./push` segue o mesmo critério e
-não roda `empacotar`. Quando chegar a fase, a variável é definida, e a etapa do
-`./push` é religada junto.
+As trilhas 6 e 7 rodam em todo PR que muda código, como as demais: o job fica
+`skipped`, que o gate aceita, só quando o filtro de caminhos não detecta
+mudança relevante. A integração não roda no `./push`, porque sobe um editor e
+exige tela: fica a cargo do CI remoto. O `./push` roda `empacotar`.
 
 **Passo condicional — tipos do mínimo.** Quando `engines.vscode` ou
 `@types/vscode` mudam em um PR, `verificar:tipos` compara as declarações do
@@ -220,6 +218,23 @@ desenho no editor não é verificável por teste automatizado (ver
 5. Antes de publicar, a integração roda também em **Windows e macOS** — caminho
    de arquivo, fim de linha e identificador de documento se comportam de forma
    diferente por sistema, e nada disso aparece só em Linux.
+
+**Ligar a publicação na loja pela primeira vez.** Tudo, menos o último passo,
+acontece fora do repositório e com a conta de quem mantém o projeto:
+
+1. Criar o publicador na página de gerenciamento da loja do VS Code, com o
+   identificador igual ao campo `publisher` do `package.json`.
+2. Criar um token de acesso pessoal no Azure DevOps, com o escopo de gerenciar
+   extensões da loja (`Marketplace` › `Manage`) e acesso a todas as
+   organizações, e anotar a validade dele.
+3. Gravar o token como o segredo `VSCE_PAT` do repositório.
+4. Definir a variável `PUBLICAR_NA_LOJA` do repositório como `true`.
+5. Publicar uma tag estável: a primeira versão estável que o fluxo de tag criar
+   é a que vai para a loja. Uma tag de pré-lançamento nunca vai.
+
+Faltando o segredo ou a variável, o passo é pulado com um aviso. Com os dois
+presentes, o fluxo tenta publicar: um token que venceu ou que perdeu o escopo
+faz esse passo falhar, e o token novo substitui o segredo.
 
 O token de publicação existe apenas nos segredos do CI e nunca é impresso em
 log. O artefato publicado é sempre gerado pelo CI a partir da tag (ver

@@ -2,14 +2,22 @@
 	"name": "inlinelens",
 	"displayName": "InlineLens",
 	"description": "Mostra erros, avisos e demais diagnósticos do editor na própria linha do código.",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"publisher": "cavalcante-willian",
 	"license": "GPL-3.0-or-later",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/cavalcante-willian/inlinelens.git"
 	},
-	"private": true,
+	"bugs": {
+		"url": "https://github.com/cavalcante-willian/inlinelens/issues"
+	},
+	"homepage": "https://github.com/cavalcante-willian/inlinelens#readme",
+	"icon": "img/icone.png",
+	"galleryBanner": {
+		"color": "#1e1e1e",
+		"theme": "dark"
+	},
 	"packageManager": "pnpm@12.24.0",
 	"engines": {
 		"vscode": "^1.142.0",
@@ -24,7 +32,9 @@
 		"errors",
 		"warnings",
 		"inline",
-		"problems"
+		"problems",
+		"typescript",
+		"português"
 	],
 	"activationEvents": [
 		"onStartupFinished"
@@ -57,7 +67,7 @@
 					"type": "string",
 					"default": "$mensagem",
 					"minLength": 1,
-					"markdownDescription": "O modelo da mensagem mostrada ao fim da linha. Aceita `$mensagem`, `$fonte` e `$codigo`."
+					"markdownDescription": "O modelo da mensagem mostrada ao fim da linha. Aceita `$mensagem`, `$fonte`, `$codigo`, `$severidade`, `$quantidade`, `$linhaInicial` e `$linhaFinal`. `$fonte`, `$codigo` e `$quantidade` somem, com a pontuação em volta, quando não têm valor, e `$quantidade` só aparece com mais de um problema na linha."
 				},
 				"inlinelens.mensagem.maximoDeCaracteres": {
 					"type": "integer",
