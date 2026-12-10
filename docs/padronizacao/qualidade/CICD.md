@@ -43,12 +43,10 @@ fluxo de CI. A ordem vai do mais barato ao mais caro, para falhar cedo:
    segunda pega mudança de comportamento do editor. Em Linux sem tela, exigem
    um servidor gráfico virtual.
 
-As trilhas 6 e 7 estão **desligadas** por enquanto: o job só roda se a variável
-do repositório `EMPACOTAMENTO_ATIVO` (ou `INTEGRACAO_ATIVA`) valer `true`, e sem
-ela fica `skipped`, que o gate aceita. Empacotar é das últimas etapas, e não há
-o que empacotar nem o que subir num editor. O `./push` segue o mesmo critério e
-não roda `empacotar`. Quando chegar a fase, a variável é definida, e a etapa do
-`./push` é religada junto.
+As trilhas 6 e 7 rodam em todo PR que muda código, como as demais: o job fica
+`skipped`, que o gate aceita, só quando o filtro de caminhos não detecta
+mudança relevante. A integração não roda no `./push`, porque sobe um editor e
+exige tela: fica a cargo do CI remoto. O `./push` roda `empacotar`.
 
 **Passo condicional — tipos do mínimo.** Quando `engines.vscode` ou
 `@types/vscode` mudam em um PR, `verificar:tipos` compara as declarações do
