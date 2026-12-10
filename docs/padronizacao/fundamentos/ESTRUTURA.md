@@ -407,6 +407,12 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
     │   ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
     │   └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
+    ├── traducao/
+    │   ├── criarFonteDeCatalogosDoEditor.ts        # implementa FonteDeCatalogosDeTraducao; lê os dois arquivos
+    │   ├── decodificarArquivoLido.ts               # o JSON de um arquivo que foi lido, ou nada
+    │   ├── decodificarJson.ts                      # o JSON de um texto UTF-8, ou undefined se não é JSON
+    │   ├── lerArquivoDoCatalogo.ts                 # lê um arquivo de catalogos/; FileSystemError vira naoLido
+    │   └── montarCatalogoDosArquivos.ts            # o catálogo dos dois arquivos, ou o motivo de não servir
     ├── visibilidade/
     │   ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
     │   ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
@@ -427,23 +433,29 @@ src/adaptadores/vscode/
 
 src/composicao/                         # COMPOSIÇÃO — escolhe, uma única vez, qual adaptador cada porta recebe
 ├── atualizarDocumentosVisiveis.ts          # atualiza só os documentos que têm área visível
+├── carregarCatalogosDaExtensao.ts          # liga a carga dos catálogos à primeira atualização e ao log
+├── carregarCatalogosEmSegundoPlano.ts      # carrega sem bloquear, preenche o mapa e avisa que concluiu
+├── carregarCatalogosSemFalhar.ts           # a falha inesperada da carga vira nenhum catálogo e um registro
 ├── carregarConfiguracaoDaExtensao.ts       # o leitor da seção e o aviso pela janela; o filtro vem de fora
 ├── criarAtrasoDaExtensao.ts                # o atraso, que atualiza os visíveis e protege a falha
 ├── criarDecoracaoDaExtensao.ts             # fonte, desenhista e as duas memórias
 ├── criarLogDaExtensao.ts                   # o canal de log e um registrador por nível
 ├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
 ├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
+├── DependenciasDeCarregarCatalogosDaExtensao.ts  # a configuração, o mapa, a fonte, o atraso e o log
 ├── DependenciasDeReagirAEditoresVisiveis.ts  # a memória, a estratégia e a leitura dos visíveis
 ├── DependenciasDeReagirAoFechamento.ts     # as duas memórias de que o documento fechado é esquecido
 ├── criarReiniciavel.ts                     # monta um recurso e o monta de novo, liberando o anterior antes
 ├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
 ├── LogCriado.ts                            # os registradores e o descartável do canal
 ├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observadores
-├── montarExtensao.ts                       # o log e o filtro de aviso, e a remontagem ao mudar a configuração
+├── montarExtensao.ts                       # o log, o filtro, a fila e a fonte dos catálogos; remonta ao mudar a configuração
 ├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
 ├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
 ├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
 ├── registrarComandosDaExtensao.ts          # registra os comandos, com o que cada um usa
+├── PedidoDeCargaEmSegundoPlano.ts          # como carregar, onde guardar e o que fazer depois
+├── preencherCatalogos.ts                   # copia os catálogos carregados para o mapa em uso
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 └── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`

@@ -135,6 +135,13 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   `listarDocumentosVisiveis`, na mesma pasta, lista os documentos dos editores visíveis (reaproveita
   `listarDocumentosDoEvento`, com o mesmo registro de endereço descartado): é com ela que a primeira atualização,
   na ativação, sabe o que atualizar, já que os diagnósticos que o editor já tinha não geram evento.
+- **`criarFonteDeCatalogosDoEditor`** (em `vscode/traducao/`): a implementação de `FonteDeCatalogosDeTraducao`. Recebe a
+  pasta da extensão e lê, com `workspace.fs`, os dois arquivos de `catalogos/<pasta>/`, o dos modelos originais e o do
+  idioma, em paralelo (`lerArquivoDoCatalogo`). Só a falha do sistema de arquivos do editor (`FileSystemError`) vira o
+  motivo `naoLido`; qualquer outra rejeição é relançada, para um defeito não ser mascarado. O que roda em Node é puro e
+  tem teste: `decodificarJson` lê o UTF-8 e devolve `undefined` quando o texto não é JSON, `decodificarArquivoLido`
+  decodifica só um arquivo que foi lido, e `montarCatalogoDosArquivos` devolve o motivo do primeiro arquivo não lido, ou
+  entrega os dois conteúdos a `montarCatalogoDeTraducao`, que recusa o que não é um catálogo com o motivo `invalido`.
 
 ## Estrutura
 
@@ -229,6 +236,12 @@ adaptadores/
 │       ├── criarNotificadorDeErro.ts               # implementa NotificadorDeErro; showErrorMessage, sem esperar
 │       ├── JanelaDeAvisos.ts                       # só o showWarningMessage da janela, por estrutura
 │       └── JanelaDeErros.ts                        # só o showErrorMessage da janela, por estrutura
+│   ├── traducao/
+│   │   ├── criarFonteDeCatalogosDoEditor.ts        # implementa FonteDeCatalogosDeTraducao; lê os dois arquivos
+│   │   ├── decodificarArquivoLido.ts               # o JSON de um arquivo que foi lido, ou nada
+│   │   ├── decodificarJson.ts                      # o JSON de um texto UTF-8, ou undefined se não é JSON
+│   │   ├── lerArquivoDoCatalogo.ts                 # lê um arquivo de catalogos/; FileSystemError vira naoLido
+│   │   └── montarCatalogoDosArquivos.ts            # o catálogo dos dois arquivos, ou o motivo de não servir
 │   └── visibilidade/
 │       ├── EditorComAreaVisivel.ts                 # só os visibleRanges do editor, por estrutura
 │       ├── lerAreaVisivelDoDocumento.ts            # a área visível de um documento, dos editores visíveis dele
@@ -302,7 +315,10 @@ Também em `teste/unitario/adaptadores/vscode/`: `decoracao/` (`agruparDecoracoe
 `configuracao/descreverCausaDaRecusa.teste.ts`, `configuracao/lerFontesGravadasPeloUsuario.teste.ts`,
 `eventos/listarDocumentosDoEvento.teste.ts`, `fronteira/protegerCallbackDoEditor.teste.ts` e
 `notificacao/criarNotificadorDeAviso.teste.ts`, `notificacao/criarNotificadorDeErro.teste.ts`, as oito de `log/`, uma
-por peça pura, e `visibilidade/reunirAreaVisivel.teste.ts`.
+por peça pura, `traducao/decodificarJson.teste.ts`, `traducao/decodificarArquivoLido.teste.ts` e
+`traducao/montarCatalogoDosArquivos.teste.ts`, e `visibilidade/reunirAreaVisivel.teste.ts`. A leitura dos arquivos reais
+é conferida dentro do editor, em `teste/integracao/suite/adaptadores/FonteDeCatalogosDoEditor.teste.ts`: o catálogo do
+TypeScript em português traduz uma mensagem, e uma fonte ou um idioma sem arquivo dão `naoLido`.
 
 ### Executar
 
@@ -314,12 +330,12 @@ pnpm exec vitest run teste/unitario/adaptadores
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
 os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, a de
-`vscode/cursor/`, as sete de `vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/`, a de
-`vscode/visibilidade/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à
-regra de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa
-regra, o de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que
-roda em Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução
-nunca entra.
+`vscode/cursor/`, as sete de `vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/`, as três
+de `vscode/traducao/`, a de `vscode/visibilidade/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma exceção
+decidida em 2026-12-09 à regra de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`),
+porque o argumento dessa regra, o de que a cobertura dentro do editor mede o que foi executado e não o que foi
+verificado, não vale para o que roda em Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que
+importa `vscode` em execução nunca entra.
 
 | Peça | Teste que a cobre |
 |---|---|
@@ -398,3 +414,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#16` | O observador de mudança de configuração (`observarMudancaDeConfiguracao`), para recarregar a extensão quando a seção dela muda. |
 | `#17` | Os observadores de rolagem, de mudança dos editores visíveis e de fechamento de documento (`observarRolagemDoEditor`, `observarMudancaDeEditoresVisiveis` e `observarFechamentoDeDocumento`). |
 | `#19` | O leitor do cursor (`criarLeitorDoCursorDoEditor`, com `lerPosicaoDoCursor`) e o registro do comando de excluir o problema (`registrarComandoExcluirProblema`, com o identificador do comando). |
+| `#24` | O leitor dos catálogos de tradução (`criarFonteDeCatalogosDoEditor`, com `lerArquivoDoCatalogo`, `decodificarJson`, `decodificarArquivoLido` e `montarCatalogoDosArquivos`), que implementa `FonteDeCatalogosDeTraducao`. |
