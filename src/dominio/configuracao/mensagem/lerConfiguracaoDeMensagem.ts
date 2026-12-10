@@ -7,6 +7,7 @@ import { lerTextoNaoVazio } from '@/dominio/configuracao/lerTextoNaoVazio';
 import type { ErroDeConfiguracao } from '@/dominio/erro/ErroDeConfiguracao';
 
 import type { ConfiguracaoDeMensagem } from './ConfiguracaoDeMensagem';
+import { lerIdioma } from './lerIdioma';
 import { lerMargem } from './lerMargem';
 
 /**
@@ -25,12 +26,14 @@ export function lerConfiguracaoDeMensagem(bruto: unknown): ValorComErros<Configu
 	const maximoDeCaracteres = ler('maximoDeCaracteres', lerInteiroAPartirDe(1), padrao.maximoDeCaracteres);
 	const maximoDeMensagens = ler('maximoDeMensagens', lerInteiroAPartirDe(0), padrao.maximoDeMensagens);
 	const margem = ler('margem', lerMargem, padrao.margem);
+	const idioma = ler('idioma', lerIdioma, padrao.idioma);
 	return {
 		valor: {
 			modelo: modelo.valor,
 			maximoDeCaracteres: maximoDeCaracteres.valor,
 			maximoDeMensagens: maximoDeMensagens.valor,
 			margem: margem.valor,
+			idioma: idioma.valor,
 		},
 		erros: [
 			...grupo.erros,
@@ -38,6 +41,7 @@ export function lerConfiguracaoDeMensagem(bruto: unknown): ValorComErros<Configu
 			...maximoDeCaracteres.erros,
 			...maximoDeMensagens.erros,
 			...margem.erros,
+			...idioma.erros,
 		],
 	};
 }

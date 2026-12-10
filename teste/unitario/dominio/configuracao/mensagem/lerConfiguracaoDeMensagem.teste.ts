@@ -14,9 +14,28 @@ describe('lerConfiguracaoDeMensagem', () => {
 
 	/** Lê todas as opções válidas, inclusive `maximoDeMensagens` igual a zero (sem limite). */
 	it('lê todas as opções válidas', () => {
-		const bruto = { modelo: '[$codigo] $mensagem', maximoDeCaracteres: 80, maximoDeMensagens: 0, margem: '2ch' };
+		const bruto = {
+			modelo: '[$codigo] $mensagem',
+			maximoDeCaracteres: 80,
+			maximoDeMensagens: 0,
+			margem: '2ch',
+			idioma: 'original',
+		};
 
 		expect(lerConfiguracaoDeMensagem(bruto)).toEqual({ valor: bruto, erros: [] });
+	});
+
+	/** O idioma padrão é o português: quem não configura nada vê a mensagem traduzida. */
+	it('usa o português como idioma padrão', () => {
+		expect(lerConfiguracaoDeMensagem({}).valor.idioma).toBe('pt-br');
+	});
+
+	/** Um idioma que o usuário escreveu errado volta ao padrão, com o erro próprio de idioma e o valor recebido. */
+	it('devolve o idioma padrão e o erro dele quando o idioma não é aceito', () => {
+		const leitura = lerConfiguracaoDeMensagem({ idioma: 'klingon' });
+
+		expect(leitura.valor.idioma).toBe('pt-br');
+		expect(leitura.erros).toEqual([{ tipo: 'idiomaInvalido', recebido: 'klingon' }]);
 	});
 
 	/**
@@ -29,6 +48,7 @@ describe('lerConfiguracaoDeMensagem', () => {
 			maximoDeCaracteres: 0,
 			maximoDeMensagens: 50,
 			margem: '3ch',
+			idioma: 'original',
 		});
 
 		expect(leitura.valor).toEqual({
@@ -36,6 +56,7 @@ describe('lerConfiguracaoDeMensagem', () => {
 			maximoDeCaracteres: CONFIGURACAO_PADRAO.mensagem.maximoDeCaracteres,
 			maximoDeMensagens: 50,
 			margem: '3ch',
+			idioma: 'original',
 		});
 		expect(leitura.erros).toEqual([{ tipo: 'opcaoInvalida', opcao: 'mensagem.maximoDeCaracteres', recebido: 0 }]);
 	});
@@ -50,6 +71,7 @@ describe('lerConfiguracaoDeMensagem', () => {
 			maximoDeCaracteres: 'muito',
 			maximoDeMensagens: -1,
 			margem: 'larga',
+			idioma: 3,
 		});
 
 		expect(leitura.valor).toEqual(CONFIGURACAO_PADRAO.mensagem);
@@ -58,6 +80,7 @@ describe('lerConfiguracaoDeMensagem', () => {
 			'opcaoInvalida',
 			'opcaoInvalida',
 			'margemInvalida',
+			'idiomaInvalido',
 		]);
 	});
 

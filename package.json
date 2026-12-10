@@ -76,6 +76,19 @@
 					"default": "4ch",
 					"description": "A distância entre o fim da linha e a mensagem, como medida de CSS: 4ch, 12px, 0.3em ou 1rem."
 				},
+				"inlinelens.mensagem.idioma": {
+					"type": "string",
+					"default": "pt-br",
+					"enum": [
+						"pt-br",
+						"original"
+					],
+					"enumDescriptions": [
+						"Mostra a mensagem em português do Brasil, quando existe tradução para ela.",
+						"Mostra a mensagem como a fonte a publicou, sem traduzir."
+					],
+					"description": "O idioma em que a mensagem é mostrada. Hoje só as mensagens do TypeScript e do JavaScript têm tradução; as demais aparecem como a fonte as publicou."
+				},
 				"inlinelens.exclusao.fontes": {
 					"type": "array",
 					"items": {
