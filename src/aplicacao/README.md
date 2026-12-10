@@ -89,7 +89,7 @@ aplicacao/
 │   ├── limparDecoracoes.ts                         # caso de uso: apaga as decorações de um documento
 │   ├── MemoriaDeDecoracoes.ts                      # o que cada documento já recebeu (só dado)
 │   ├── MemoriaDoLimiteDeMensagens.ts               # quais documentos já atingiram o limite (só dado)
-│   ├── montarDecoracaoDaLinha.ts                   # o realce na severidade do mais grave, e o texto
+│   ├── montarDecoracaoDaLinha.ts                   # o realce na severidade do mais grave, e o texto com a margem
 │   ├── montarDecoracoesDoDocumento.ts              # uma decoração por linha com problema
 │   ├── montarTextoDaLinha.ts                       # o modelo aplicado ao mais grave, cortado no máximo
 │   ├── PedidoDeAtualizacao.ts                      # o documento, a área visível e a configuração vigente
@@ -278,7 +278,7 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `limparDecoracoes` | `limparDecoracoes.teste.ts` (só desenha se havia decorações, e a próxima atualização redesenha) |
 | `filtrarDecoracoesRepetidas`, `esquecerDecoracoesDoDocumento` | os dois `*.teste.ts` (memória por documento, documento novo conta como vazio, esquecer não afeta os demais) |
 | `filtrarAvisoDeLimite`, `esquecerLimiteDoDocumento`, `registrarLimiteDeMensagens` | os três `*.teste.ts` (avisa na transição, não repete, avisa de novo ao sair e voltar; o documento nunca vai ao log) |
-| `montarTextoDaLinha`, `montarDecoracaoDaLinha`, `montarDecoracoesDoDocumento` | os três `*.teste.ts` (modelo, corte no máximo, `texto` omitido e não vazio, ordem dos grupos) |
+| `montarTextoDaLinha`, `montarDecoracaoDaLinha`, `montarDecoracoesDoDocumento` | os três `*.teste.ts` (modelo, corte no máximo, `texto` e `margem` omitidos sem texto, a margem da configuração e não uma fixa, ordem dos grupos) |
 | `adicionarExclusaoDoProblema` | `adicionarExclusaoDoProblema.teste.ts` (grava a regra, devolve a recusa do editor, nada gravado sem fonte, e a segunda exclusão só grava depois da primeira) |
 | `excluirProblema`, `descreverErroDeExclusao` e as quatro funções de `exclusao_problemas/erro/` | os `*.teste.ts` de mesmo nome (sem aviso no sucesso, log só com a variante, o motivo do editor nunca vai ao log nem ao usuário, e cada variante entregue à função que a descreve) |
 | `escolherProblemaDaLinha` | `escolherProblemaDaLinha.teste.ts` (o mais grave em qualquer ordem, só a linha pedida, o escondido por regra ignorado, e `semProblemaNaLinha` sem problema ou com todos escondidos) |
@@ -305,8 +305,9 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 - **Transmutações** (severidade e estilo): `atualizarDecoracoes` não as aplica, porque o grupo de configuração delas
   ainda não existe no domínio. Quando existir, a severidade entra antes de agrupar e ordenar, e `DecoracaoDeLinha`
   ganha o campo que o adaptador usa para escolher o tipo de decoração.
-- **Margem de alinhamento**: `DecoracaoDeLinha` tem o campo `margem`, mas nenhum caso de uso o preenche, porque o grupo
-  de alinhamento ainda não está na configuração.
+- **Alinhamento das mensagens numa coluna**: `montarDecoracaoDaLinha` preenche `margem` com a distância fixa entre o
+  fim da linha e a mensagem (`mensagem.margem`), mas o grupo de alinhamento ainda não está na configuração, então a
+  margem não é calculada para alinhar as mensagens de várias linhas na mesma coluna.
 - **Navegação entre problemas, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
 
 ## Evolução
@@ -315,3 +316,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 |---|---|
 | `#2` | Cria a camada: `portas`, `concorrencia`, `configuracao`, `atualizacao_decoracoes` e `exclusao_problemas`. Nenhuma outra camada depende dela ainda. |
 | `#18` | Excluir o problema da linha do cursor: a porta `LeitorDoCursor` (com `PosicaoDoCursor`), `excluirProblemaDaLinha`, `localizarProblemaDoCursor` e `escolherProblemaDaLinha`. `ErroDeExclusao` ganha as variantes `semEditorAtivo` e `semProblemaNaLinha`, com a função que descreve cada uma. |
+| `#20` | Correção: `montarDecoracaoDaLinha` passa a preencher `margem` com `mensagem.margem` quando a linha recebe texto. Antes a decoração nunca levava a margem, e a opção não tinha efeito. |
