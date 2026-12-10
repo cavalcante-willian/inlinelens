@@ -1,6 +1,5 @@
-import { garantirPresente } from '@/dominio/invariante/garantirPresente';
-
 import type { ModeloCompilado } from './ModeloCompilado';
+import { associarArgumentos } from './associarArgumentos';
 import { lerArgumentosDoTexto } from './lerArgumentosDoTexto';
 
 /**
@@ -17,12 +16,5 @@ export function casarComModelo(modelo: ModeloCompilado, texto: string): Readonly
 	const doTextoFixo = texto === modelo.partes[0] ? [] : undefined;
 	const argumentos = modelo.indices.length === 0 ? doTextoFixo : lerArgumentosDoTexto(modelo, texto);
 
-	return argumentos === undefined
-		? undefined
-		: new Map(
-				modelo.indices.map((indice, posicao) => [
-					indice,
-					garantirPresente(argumentos[posicao], 'o texto casado tem um argumento por argumento do modelo'),
-				]),
-			);
+	return argumentos === undefined ? undefined : associarArgumentos(modelo.indices, argumentos);
 }

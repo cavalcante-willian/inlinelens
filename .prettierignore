@@ -7,6 +7,10 @@ artefatos/
 .vscode-test/
 *.vsix
 
+# Catálogos de tradução: gerados por `pnpm run gerar:traducao` a partir das tabelas do compilador, e conferidos por
+# um teste que compara o conteúdo exato
+catalogos/
+
 # Gerados pelo pnpm ou de terceiros
 node_modules/
 pnpm-lock.yaml

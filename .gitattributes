@@ -3,3 +3,4 @@
 *.png binary
 *.vsix binary
 pnpm-lock.yaml linguist-generated=true
+catalogos/**/*.json linguist-generated=true

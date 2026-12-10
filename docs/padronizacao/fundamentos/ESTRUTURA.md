@@ -55,6 +55,7 @@ inlinelens/
 │   └── extensao.ts            # PONTO DE ENTRADA — `activate`, só chama a composição
 ├── teste/                     # TODOS os testes, fakes e fixtures — ao lado de `src/`, nunca dentro dela
 ├── img/                       # recursos estáticos distribuídos (ícones da gutter)
+├── catalogos/                 # catálogos de tradução distribuídos, um por fonte; gerados — ver qualidade/TESTES.md
 ├── docs/                      # esta documentação de padronização
 │   └── padronizacao/
 │       ├── fundamentos/
@@ -181,6 +182,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── traducao/
 │   ├── acharProximaParte.ts                 # onde o próximo trecho fixo do modelo começa no texto
+│   ├── associarArgumentos.ts                # o valor de cada argumento, pelo número dele no modelo
 │   ├── avancarNaBusca.ts                    # um passo da busca dos argumentos no texto
 │   ├── CatalogoDeTraducao.ts                # os modelos de uma fonte numa língua, por código (um Map)
 │   ├── casarComModelo.ts                    # os argumentos que um texto tem num modelo, ou a ausência
@@ -188,8 +190,10 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── lerArgumentosDoTexto.ts              # a busca dos trechos fixos, sem expressão regular
 │   ├── LIMITE_DE_TEXTO_PARA_TRADUCAO.ts     # a linha maior que isto fica como veio
 │   ├── ModeloCompilado.ts                   # os trechos fixos, a ordem dos argumentos e o modelo traduzido
+│   ├── percorrerTrechosDoModelo.ts          # os trechos do meio do modelo, um a um, capturando os argumentos
 │   ├── preencherModelo.ts                   # os argumentos no modelo traduzido, sem interpretar o valor
 │   ├── ProgressoDaBusca.ts                  # onde a busca está e o que já leu
+│   ├── substituirArgumentos.ts              # troca cada {n} pelo valor, com uma função
 │   ├── traduzirComModelo.ts                 # lê pelo modelo original e preenche o traduzido
 │   ├── traduzirLinha.ts                     # pelo código e, senão, pela busca única; mantém o recuo
 │   └── traduzirMensagem.ts                  # a mensagem inteira, linha por linha
@@ -904,6 +908,7 @@ Fake de porta (só teste)          -> teste/fakes/{assunto}/
 Construtor de dado de teste       -> teste/fixtures/{assunto}/
 Teste de integração               -> teste/integracao/
 Recurso estático distribuído      -> img/
+Catálogo de tradução (gerado)     -> catalogos/{fonte}/
 Documentação de padronização      -> docs/padronizacao/
 ```
 

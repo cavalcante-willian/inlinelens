@@ -29,3 +29,7 @@ As regras de código, estrutura, testes, segurança e fluxo de commits estão em
 ## Licença
 
 [GPL-3.0-or-later](LICENSE).
+
+Os catálogos de tradução de `catalogos/typescript/` são derivados das mensagens do compilador TypeScript, de Microsoft
+Corporation, sob a licença Apache-2.0. A origem, as alterações e o texto da licença estão em
+[`catalogos/typescript/`](catalogos/typescript/AVISO.md).
