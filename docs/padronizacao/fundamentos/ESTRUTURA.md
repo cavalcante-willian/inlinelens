@@ -105,9 +105,13 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   │   ├── ConfiguracaoDeExclusao.ts        # as quatro listas de exclusão, como texto
 │   │   └── lerConfiguracaoDeExclusao.ts     # ler o grupo exclusao
 │   ├── mensagem/
-│   │   ├── ConfiguracaoDeMensagem.ts        # modelo, máximos e margem da mensagem
+│   │   ├── ConfiguracaoDeMensagem.ts        # modelo, máximos, margem e idioma da mensagem
+│   │   ├── ehIdiomaDaMensagem.ts            # o texto é um dos idiomas aceitos
 │   │   ├── ehMargemValida.ts                # o formato de uma medida de CSS aceita
+│   │   ├── IdiomaDaMensagem.ts              # um dos idiomas aceitos
+│   │   ├── IDIOMAS_DA_MENSAGEM.ts           # a lista dos idiomas aceitos
 │   │   ├── lerConfiguracaoDeMensagem.ts     # ler o grupo mensagem
+│   │   ├── lerIdioma.ts                     # ler o idioma de um dado cru
 │   │   └── lerMargem.ts                     # ler a margem de um dado cru
 │   ├── aplicarPadraoNaFalha.ts              # a falha vira o padrão, e o erro vem junto
 │   ├── ConfiguracaoDaExtensao.ts            # toda a configuração, já validada
@@ -142,6 +146,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── ErroDeExclusao.ts                    # a união dos erros de excluir um problema
 │   ├── ExclusaoSemFonte.ts                  # o texto não tem o nome da fonte
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
+│   ├── IdiomaInvalido.ts                    # o valor não é um idioma aceito
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
 │   ├── MargemInvalida.ts                    # o valor não é uma medida de margem aceita
 │   ├── SemEditorAtivo.ts                    # não há editor de texto ativo para o que o usuário pediu
@@ -185,16 +190,24 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── associarArgumentos.ts                # o valor de cada argumento, pelo número dele no modelo
 │   ├── avancarNaBusca.ts                    # um passo da busca dos argumentos no texto
 │   ├── CatalogoDeTraducao.ts                # os modelos de uma fonte numa língua, por código (um Map)
+│   ├── CatalogosDeTraducao.ts               # os catálogos em uso, por fonte
 │   ├── casarComModelo.ts                    # os argumentos que um texto tem num modelo, ou a ausência
+│   ├── compilarCatalogo.ts                  # cruza os originais com os traduzidos e compila cada par
 │   ├── compilarModelo.ts                    # o par de modelos, nos trechos fixos e nos argumentos
+│   ├── ehEntradaDeTexto.ts                  # o par chave e valor tem um texto como valor
 │   ├── lerArgumentosDoTexto.ts              # a busca dos trechos fixos, sem expressão regular
+│   ├── lerTabelaDeModelos.ts                # um objeto de textos por código, ou a recusa da tabela inteira
 │   ├── LIMITE_DE_TEXTO_PARA_TRADUCAO.ts     # a linha maior que isto fica como veio
 │   ├── ModeloCompilado.ts                   # os trechos fixos, a ordem dos argumentos e o modelo traduzido
+│   ├── montarCatalogoDeTraducao.ts          # o catálogo a partir dos dois arquivos, ou o motivo de não servir
+│   ├── PASTA_DO_CATALOGO_POR_FONTE.ts       # a pasta de catalogos/ de cada fonte
 │   ├── percorrerTrechosDoModelo.ts          # os trechos do meio do modelo, um a um, capturando os argumentos
 │   ├── preencherModelo.ts                   # os argumentos no modelo traduzido, sem interpretar o valor
 │   ├── ProgressoDaBusca.ts                  # onde a busca está e o que já leu
+│   ├── reunirEntradasDeTexto.ts             # as entradas num mapa, se todas têm texto
 │   ├── substituirArgumentos.ts              # troca cada {n} pelo valor, com uma função
 │   ├── traduzirComModelo.ts                 # lê pelo modelo original e preenche o traduzido
+│   ├── traduzirDiagnostico.ts               # traduz a mensagem com o catálogo da fonte do diagnóstico
 │   ├── traduzirLinha.ts                     # pelo código e, senão, pela busca única; mantém o recuo
 │   └── traduzirMensagem.ts                  # a mensagem inteira, linha por linha
 ├── transmutacao/
@@ -222,7 +235,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depende só de `dominio`; o README.md descreve
 ├── atualizacao_decoracoes/
 │   ├── atualizarDecoracoes.ts                      # caso de uso: lê, exclui, agrupa e desenha só o que mudou
-│   ├── DependenciasDeAtualizarDecoracoes.ts        # a fonte, o desenhista, as memórias e o log de que ele precisa
+│   ├── DependenciasDeAtualizarDecoracoes.ts        # a fonte, o desenhista, as memórias, o log e os catálogos
 │   ├── DependenciasDeLimparDecoracoes.ts           # o desenhista e a memória de que limpar precisa
 │   ├── esquecerDecoracoesDoDocumento.ts            # libera a memória do documento que fecha
 │   ├── esquecerLimiteDoDocumento.ts                # libera a memória do limite do documento que fecha
@@ -259,6 +272,7 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
 │   │   ├── descreverConfiguracaoMalFormada.ts      # o texto desse erro, em português
 │   │   ├── descreverExclusaoSemFonte.ts            # o texto desse erro, em português
 │   │   ├── descreverExpressaoRegularInvalida.ts    # o texto desse erro, em português
+│   │   ├── descreverIdiomaInvalido.ts              # o texto desse erro, em português
 │   │   ├── descreverLinhaInvalida.ts               # o texto desse erro, em português
 │   │   ├── descreverMargemInvalida.ts              # o texto desse erro, em português
 │   │   ├── descreverOpcaoInvalida.ts               # o texto desse erro, em português
@@ -278,6 +292,11 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
 │   ├── EmissorDeGeracao.ts                         # abrir uma geração cancela o sinal da anterior
 │   ├── SerializadorDeOperacoes.ts                  # uma operação por vez, na ordem de chegada
 │   └── SinalDeCancelamento.ts                      # o aviso de que o trabalho não vale mais
+├── traducao/
+│   ├── carregarCatalogosDeTraducao.ts              # caso de uso: o catálogo de cada fonte no idioma escolhido
+│   ├── DependenciasDeCarregarCatalogosDeTraducao.ts # a porta dos catálogos e onde registrar
+│   ├── registrarCarregamentoDoCatalogo.ts          # o log de cada catálogo: carregado ou indisponível
+│   └── RegistradoresDoCatalogo.ts                  # onde registrar a informação e o aviso
 └── portas/                                         # um subpacote por assunto, nunca um arquivo solto por porta
     ├── atraso/
     │   └── EstrategiaDeAtraso.ts                   # decide quando atualizar depois de os diagnósticos mudarem
@@ -297,9 +316,11 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
     │   ├── RegistradorDeAviso.ts                   # registra o que foi contornado
     │   ├── RegistradorDeErro.ts                    # registra uma falha, com a causa
     │   └── RegistradorDeInfo.ts                    # registra o que acontece de normal
-    └── notificacao/                                # uma porta por nível (ver qualidade/ERROS.md)
-        ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
-        └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
+    ├── notificacao/                                # uma porta por nível (ver qualidade/ERROS.md)
+    │   ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
+    │   └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
+    └── traducao/
+        └── FonteDeCatalogosDeTraducao.ts           # o catálogo de uma fonte e de um idioma, ou o motivo de faltar
 
 src/adaptadores/                        # ADAPTADORES — implementam as portas; o README.md descreve cada pasta
 ├── atraso/                             #   adaptadores que não precisam de `vscode`
@@ -505,9 +526,13 @@ src/dominio/configuracao/
 │   ├── ConfiguracaoDeExclusao.ts     # as quatro listas de exclusão, como texto
 │   └── lerConfiguracaoDeExclusao.ts  # ler o grupo exclusao
 ├── mensagem/
-│   ├── ConfiguracaoDeMensagem.ts     # modelo, máximos e margem da mensagem
+│   ├── ConfiguracaoDeMensagem.ts     # modelo, máximos, margem e idioma da mensagem
+│   ├── ehIdiomaDaMensagem.ts         # o texto é um dos idiomas aceitos
 │   ├── ehMargemValida.ts             # o formato de uma medida de CSS aceita
+│   ├── IdiomaDaMensagem.ts           # um dos idiomas aceitos
+│   ├── IDIOMAS_DA_MENSAGEM.ts        # a lista dos idiomas aceitos
 │   ├── lerConfiguracaoDeMensagem.ts  # ler o grupo mensagem
+│   ├── lerIdioma.ts                  # ler o idioma de um dado cru
 │   └── lerMargem.ts                  # ler a margem de um dado cru
 ├── aplicarPadraoNaFalha.ts           # a falha vira o padrão, e o erro vem junto
 ├── ConfiguracaoDaExtensao.ts         # toda a configuração, já validada

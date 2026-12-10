@@ -1,6 +1,7 @@
 import type { ConfiguracaoMalFormada } from './ConfiguracaoMalFormada';
 import type { ExclusaoSemFonte } from './ExclusaoSemFonte';
 import type { ExpressaoRegularInvalida } from './ExpressaoRegularInvalida';
+import type { IdiomaInvalido } from './IdiomaInvalido';
 import type { LinhaInvalida } from './LinhaInvalida';
 import type { MargemInvalida } from './MargemInvalida';
 import type { OpcaoInvalida } from './OpcaoInvalida';
@@ -13,6 +14,7 @@ export type ErroDeConfiguracao =
 	| ConfiguracaoMalFormada
 	| ExclusaoSemFonte
 	| ExpressaoRegularInvalida
+	| IdiomaInvalido
 	| LinhaInvalida
 	| MargemInvalida
 	| OpcaoInvalida;

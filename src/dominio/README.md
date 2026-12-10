@@ -29,8 +29,10 @@ avisado.
   o erro numa lista de zero ou um item, para reagir só à falha sem um `if`, e `listarValorDoResultado` faz o mesmo com
   o valor, para reagir só ao sucesso.
 - **`erro`**: um tipo por causa, cada um num arquivo, com o valor recebido para o aviso mostrar o que o usuário
-  escreveu: `ExpressaoRegularInvalida`, `MargemInvalida`, `ExclusaoSemFonte`, `LinhaInvalida`, `OpcaoInvalida` (diz
-  qual opção) e `ConfiguracaoMalFormada`. `ErroDeConfiguracao` é a união deles, o que a leitura da configuração devolve.
+  escreveu: `ExpressaoRegularInvalida`, `MargemInvalida`, `IdiomaInvalido`, `ExclusaoSemFonte`, `LinhaInvalida`,
+  `OpcaoInvalida` (diz qual opção) e `ConfiguracaoMalFormada`. `ErroDeConfiguracao` é a união deles, o que a leitura
+  da configuração devolve. `CatalogoDeTraducaoIndisponivel` não é erro de configuração: diz que o catálogo de uma
+  fonte não pôde ser usado, com o motivo `naoLido` ou `invalido`.
   Para gravar a configuração e excluir um problema há `ConfiguracaoRecusadaPeloEditor` (a gravação foi recusada, com o
   motivo que o editor deu), `DiagnosticoNaoExcluivel` (o problema não dá uma regra, e não leva o diagnóstico, que pode
   ter código do usuário), `SemEditorAtivo` e `SemProblemaNaLinha` (não haver o que excluir: sem editor de texto ativo,
@@ -81,7 +83,12 @@ avisado.
   sair meio traduzida, mas nunca com tradução errada. O casamento (`casarComModelo`) **não usa expressão regular**: busca
   os trechos fixos do modelo na ordem, em tempo linear, porque uma expressão regular com vários grupos preguiçosos
   levaria tempo polinomial num texto longo que não casa. `preencherModelo` copia os valores sem interpretar `$&`, e uma
-  linha acima de `LIMITE_DE_TEXTO_PARA_TRADUCAO` fica como veio.
+  linha acima de `LIMITE_DE_TEXTO_PARA_TRADUCAO` fica como veio. O catálogo vem de dois arquivos, os modelos originais
+  e os traduzidos: `montarCatalogoDeTraducao` valida as duas tabelas (`lerTabelaDeModelos`, que recusa a tabela inteira
+  se um valor não é texto) e cruza os pares (`compilarCatalogo`), deixando de fora o código sem tradução e a tradução
+  sem original. `CatalogosDeTraducao` guarda os catálogos em uso por fonte, e `traduzirDiagnostico` escolhe o da fonte
+  do diagnóstico e troca só a mensagem; um diagnóstico sem fonte ou de uma fonte sem catálogo volta como o mesmo
+  objeto. `PASTA_DO_CATALOGO_POR_FONTE` liga a fonte `ts` à pasta `typescript` dos catálogos distribuídos.
 - **`visibilidade`**: quem recebe texto quando há problemas demais. `AreaVisivel` é o trecho que o usuário vê,
   `estaNaAreaVisivel` diz se uma linha está nele contando uma folga (`FOLGA_DA_AREA_VISIVEL`, de 30 linhas), e
   `selecionarGruposComMensagem` devolve todas as linhas enquanto elas cabem no teto de mensagens (`0` é sem limite) e,
@@ -98,8 +105,9 @@ avisado.
   o erro; valor que nem é um objeto vira a configuração padrão completa mais `ConfiguracaoMalFormada`. Por baixo,
   `criarLeitorDeOpcoes` fixa o grupo e lê cada opção por `(chave, leitor, padrao)` (montando o nome `grupo.chave` do
   erro), e os leitores primitivos são `lerTextoNaoVazio`, `lerInteiroAPartirDe` (o mínimo é argumento: `0` quer dizer
-  "sem limite" numa opção de limite), `lerListaDeTextos` e `lerMargem` (só o formato de uma medida de CSS, que é
-  repassada ao editor sem conta).
+  "sem limite" numa opção de limite), `lerListaDeTextos`, `lerMargem` (só o formato de uma medida de CSS, que é
+  repassada ao editor sem conta) e `lerIdioma` (só os idiomas de `IDIOMAS_DA_MENSAGEM`: `pt-br`, o padrão, e
+  `original`; a mesma lista valida a opção e monta o texto do aviso).
 
 ## Estrutura
 
@@ -134,9 +142,13 @@ dominio
 │   │   ├── ConfiguracaoDeExclusao.ts        # as quatro listas de exclusão, como texto
 │   │   └── lerConfiguracaoDeExclusao.ts     # ler o grupo exclusao
 │   ├── mensagem/
-│   │   ├── ConfiguracaoDeMensagem.ts        # modelo, máximos e margem da mensagem
+│   │   ├── ConfiguracaoDeMensagem.ts        # modelo, máximos, margem e idioma da mensagem
+│   │   ├── ehIdiomaDaMensagem.ts            # o texto é um dos idiomas aceitos
 │   │   ├── ehMargemValida.ts                # o formato de uma medida de CSS aceita
+│   │   ├── IdiomaDaMensagem.ts              # um dos idiomas aceitos
+│   │   ├── IDIOMAS_DA_MENSAGEM.ts           # a lista dos idiomas aceitos
 │   │   ├── lerConfiguracaoDeMensagem.ts     # ler o grupo mensagem
+│   │   ├── lerIdioma.ts                     # ler o idioma de um dado cru
 │   │   └── lerMargem.ts                     # ler a margem de um dado cru
 │   ├── aplicarPadraoNaFalha.ts              # a falha vira o padrão, e o erro vem junto
 │   ├── ConfiguracaoDaExtensao.ts            # toda a configuração, já validada
@@ -162,6 +174,7 @@ dominio
 │   ├── POSICAO_NA_ORDEM_DE_GRAVIDADE.ts     # a posição de cada severidade na ordem
 │   └── Severidade.ts                        # erro, aviso, informação ou dica
 ├── erro/
+│   ├── CatalogoDeTraducaoIndisponivel.ts    # o catálogo de uma fonte não foi lido ou não tem o formato
 │   ├── ConfiguracaoMalFormada.ts            # a configuração inteira não é um objeto
 │   ├── ConfiguracaoRecusadaPeloEditor.ts    # o editor recusou gravar a configuração
 │   ├── DiagnosticoNaoExcluivel.ts           # o problema não dá uma regra de exclusão
@@ -171,6 +184,7 @@ dominio
 │   ├── ErroDeExclusao.ts                    # a união dos erros de excluir um problema
 │   ├── ExclusaoSemFonte.ts                  # o texto não tem o nome da fonte
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
+│   ├── IdiomaInvalido.ts                    # o valor não é um idioma aceito
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
 │   ├── MargemInvalida.ts                    # o valor não é uma medida de margem aceita
 │   ├── SemEditorAtivo.ts                    # não há editor de texto ativo para o que o usuário pediu
@@ -214,16 +228,24 @@ dominio
 │   ├── associarArgumentos.ts                # o valor de cada argumento, pelo número dele no modelo
 │   ├── avancarNaBusca.ts                    # um passo da busca dos argumentos no texto
 │   ├── CatalogoDeTraducao.ts                # os modelos de uma fonte numa língua, por código (um Map)
+│   ├── CatalogosDeTraducao.ts               # os catálogos em uso, por fonte
 │   ├── casarComModelo.ts                    # os argumentos que um texto tem num modelo, ou a ausência
+│   ├── compilarCatalogo.ts                  # cruza os originais com os traduzidos e compila cada par
 │   ├── compilarModelo.ts                    # o par de modelos, nos trechos fixos e nos argumentos
+│   ├── ehEntradaDeTexto.ts                  # o par chave e valor tem um texto como valor
 │   ├── lerArgumentosDoTexto.ts              # a busca dos trechos fixos, sem expressão regular
+│   ├── lerTabelaDeModelos.ts                # um objeto de textos por código, ou a recusa da tabela inteira
 │   ├── LIMITE_DE_TEXTO_PARA_TRADUCAO.ts     # a linha maior que isto fica como veio
 │   ├── ModeloCompilado.ts                   # os trechos fixos, a ordem dos argumentos e o modelo traduzido
+│   ├── montarCatalogoDeTraducao.ts          # o catálogo a partir dos dois arquivos, ou o motivo de não servir
+│   ├── PASTA_DO_CATALOGO_POR_FONTE.ts       # a pasta de catalogos/ de cada fonte
 │   ├── percorrerTrechosDoModelo.ts          # os trechos do meio do modelo, um a um, capturando os argumentos
 │   ├── preencherModelo.ts                   # os argumentos no modelo traduzido, sem interpretar o valor
 │   ├── ProgressoDaBusca.ts                  # onde a busca está e o que já leu
+│   ├── reunirEntradasDeTexto.ts             # as entradas num mapa, se todas têm texto
 │   ├── substituirArgumentos.ts              # troca cada {n} pelo valor, com uma função
 │   ├── traduzirComModelo.ts                 # lê pelo modelo original e preenche o traduzido
+│   ├── traduzirDiagnostico.ts               # traduz a mensagem com o catálogo da fonte do diagnóstico
 │   ├── traduzirLinha.ts                     # pelo código e, senão, pela busca única; mantém o recuo
 │   └── traduzirMensagem.ts                  # a mensagem inteira, linha por linha
 ├── transmutacao/
@@ -311,6 +333,7 @@ teste
         │   ├── mensagem/
         │   │   ├── ehMargemValida.teste.ts
         │   │   ├── lerConfiguracaoDeMensagem.teste.ts
+        │   │   ├── lerIdioma.teste.ts
         │   │   └── lerMargem.teste.ts
         │   ├── aplicarPadraoNaFalha.teste.ts
         │   ├── criarLeitorDeOpcoes.teste.ts
@@ -358,9 +381,15 @@ teste
         ├── traducao/
         │   ├── acharProximaParte.teste.ts
         │   ├── casarComModelo.teste.ts
+        │   ├── compilarCatalogo.teste.ts
         │   ├── compilarModelo.teste.ts
+        │   ├── ehEntradaDeTexto.teste.ts
+        │   ├── lerTabelaDeModelos.teste.ts
+        │   ├── montarCatalogoDeTraducao.teste.ts
         │   ├── preencherModelo.teste.ts
+        │   ├── reunirEntradasDeTexto.teste.ts
         │   ├── traduzirComModelo.teste.ts
+        │   ├── traduzirDiagnostico.teste.ts
         │   ├── traduzirLinha.teste.ts
         │   └── traduzirMensagem.teste.ts
         ├── transmutacao/
@@ -415,12 +444,16 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `ehRegistro`, `aplicarPadraoNaFalha`, `lerOpcaoOuPadrao`, `lerGrupo`, `criarLeitorDeOpcoes` | os cinco `*.teste.ts` de mesmo nome (ausente é o padrão sem erro, `null` é valor definido) |
 | `lerTextoNaoVazio`, `lerInteiroAPartirDe`, `lerListaDeTextos` | os três `*.teste.ts` de mesmo nome |
 | `ehMargemValida`, `lerMargem`, `lerConfiguracaoDeMensagem` | os três `*.teste.ts` em `configuracao/mensagem/` (inclui a medida que tenta levar outra regra de CSS) |
+| `lerIdioma`, `ehIdiomaDaMensagem` | `lerIdioma.teste.ts` (cada idioma da lista, e a diferença de maiúscula, o espaço, o número e `undefined` como recusa com o valor recebido) |
 | `lerConfiguracaoDeExclusao`, `lerConfiguracaoDeAtraso` | os dois `*.teste.ts` em `configuracao/exclusao/` e `configuracao/atraso/` |
 | `compilarModelo`, `acharProximaParte`, `preencherModelo`, `substituirArgumentos` | os três `*.teste.ts` de mesmo nome (`substituirArgumentos` é exercitada por `preencherModelo`) (os trechos fixos e a ordem dos argumentos, o trecho que não pode deixar o argumento vazio, os valores copiados sem interpretar `$&`, e o modelo que pede um argumento sem valor) |
 | `casarComModelo`, `lerArgumentosDoTexto`, `avancarNaBusca`, `percorrerTrechosDoModelo`, `associarArgumentos` | `casarComModelo.teste.ts` (texto fixo, um e vários argumentos, fora de ordem, argumento que contém o trecho seguinte, caracteres especiais literais, cada falha de começo, fim, tamanho e trecho do meio, e um texto longo que não casa terminando na hora) |
 | `traduzirComModelo` | `traduzirComModelo.teste.ts` (traduz, traduz fora de ordem, não casa e modelo traduzido que pede um argumento inexistente) |
 | `traduzirLinha`, `LIMITE_DE_TEXTO_PARA_TRADUCAO` | `traduzirLinha.teste.ts` (pelo código, recuo mantido, pela busca nas linhas de continuação, código ausente ou desconhecido, `constructor` e `__proto__`, ambíguo sem o código e decidido por ele, e linha acima do limite) |
 | `traduzirMensagem` | `traduzirMensagem.teste.ts` (uma linha, mensagem encadeada com recuo, a linha desconhecida mantida, mensagem sem tradução igual, vazia e com linhas vazias) |
+| `ehEntradaDeTexto`, `reunirEntradasDeTexto`, `lerTabelaDeModelos` | os três `*.teste.ts` de mesmo nome (texto vazio é texto; um valor que não é texto recusa a tabela inteira; o que não é objeto não é tabela) |
+| `compilarCatalogo`, `montarCatalogoDeTraducao` | os dois `*.teste.ts` de mesmo nome (só entram os códigos com original e tradução; tabela malformada dá `invalido`; o catálogo montado traduz) |
+| `traduzirDiagnostico` | `traduzirDiagnostico.teste.ts` (só a mensagem muda, o diagnóstico recebido não é alterado, e fonte sem catálogo, sem fonte e sem nenhum catálogo devolvem o mesmo objeto) |
 | `lerConfiguracaoDaExtensao` | `lerConfiguracaoDaExtensao.teste.ts` (objeto vazio, valor que não é objeto, opção inválida que não derruba as demais) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos ou dados):
@@ -429,6 +462,9 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 |---|---|---|
 | `Marca`, `Linha`, `Documento` | `ehLinhaValida`, `lerLinha`, `lerDocumento` e as fábricas `linhaDe` e `documentoDe` | só existem como tipo; o único caminho até eles é a leitura |
 | `ModeloCompilado`, `CatalogoDeTraducao`, `ProgressoDaBusca` | `compilarModelo`, `traduzirLinha` e `lerArgumentosDoTexto` | só tipos; cada um é exercitado por quem o constrói ou o consome |
+| `CatalogosDeTraducao`, `CatalogoDeTraducaoIndisponivel` | `traduzirDiagnostico` e `montarCatalogoDeTraducao` | só tipos, exercitados por quem os consome e por quem os devolve |
+| `IdiomaDaMensagem`, `IDIOMAS_DA_MENSAGEM`, `IdiomaInvalido` | `lerIdioma` e `ehIdiomaDaMensagem` | um tipo, uma lista e um erro, exercitados pela leitura do idioma |
+| `PASTA_DO_CATALOGO_POR_FONTE` | `carregarCatalogosDeTraducao` (na `aplicacao`) | um dado, com um só consumidor |
 | `AreaVisivel`, `FOLGA_DA_AREA_VISIVEL` | `estaNaAreaVisivel`, `selecionarGruposComMensagem` | um tipo e uma constante, com um só consumidor |
 | `Diagnostico`, `Severidade`, `GrupoPorLinha`, `POSICAO_NA_ORDEM_DE_GRAVIDADE` | `agruparDiagnosticosPorLinha`, `compararPorGravidade` | tipos e um dado, exercitados pela ordenação |
 | Os tipos de `erro/`, `ErroDeConfiguracao`, `ErroDeEscrita` e `ErroDeExclusao` | os testes dos leitores e dos casos de uso que os devolvem | cada um confere o erro tipado que produz |
@@ -448,3 +484,4 @@ chaves e os mesmos valores padrão: depende de o manifesto declarar as opções 
 | `#18` | Acrescenta `SemEditorAtivo` e `SemProblemaNaLinha` em `erro`, que entram na união `ErroDeExclusao`, e `listarValorDoResultado` em `resultado`. Quem trata `ErroDeExclusao` por variante passa a precisar descrever as duas novas. |
 | `#21` | Acrescenta `traducao`: o tradutor de mensagens por modelos (`traduzirMensagem`, `traduzirLinha`, `traduzirComModelo`, `casarComModelo`, `preencherModelo` e `compilarModelo`), com `CatalogoDeTraducao` e `ModeloCompilado`. Só acrescenta: nada existente mudou, e nada o usa ainda. |
 | `#22` | Reestrutura, sem mudar comportamento, três funções de `traducao` que embutiam uma chamada longa num ternário: `casarComModelo`, `lerArgumentosDoTexto` e `preencherModelo` passam a delegar a `associarArgumentos`, `percorrerTrechosDoModelo` e `substituirArgumentos`. |
+| `#23` | Acrescenta o idioma da mensagem: `IdiomaDaMensagem`, `IDIOMAS_DA_MENSAGEM`, `lerIdioma` e `IdiomaInvalido`, que entra na união `ErroDeConfiguracao`; `ConfiguracaoDeMensagem` ganha o campo `idioma`, e `CONFIGURACAO_PADRAO.mensagem.idioma` vale `pt-br`. Acrescenta em `traducao` a montagem do catálogo (`montarCatalogoDeTraducao`, com `CatalogoDeTraducaoIndisponivel`) e a tradução por fonte (`CatalogosDeTraducao`, `traduzirDiagnostico`, `PASTA_DO_CATALOGO_POR_FONTE`). Quem monta um `ConfiguracaoDeMensagem` à mão passa a precisar de `idioma`, e quem trata `ErroDeConfiguracao` por variante precisa descrever `idiomaInvalido`. |

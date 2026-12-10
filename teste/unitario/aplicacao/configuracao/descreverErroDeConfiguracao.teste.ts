@@ -4,6 +4,7 @@ import { descreverErroDeConfiguracao } from '@/aplicacao/configuracao/descreverE
 import { descreverConfiguracaoMalFormada } from '@/aplicacao/configuracao/erro/descreverConfiguracaoMalFormada';
 import { descreverExclusaoSemFonte } from '@/aplicacao/configuracao/erro/descreverExclusaoSemFonte';
 import { descreverExpressaoRegularInvalida } from '@/aplicacao/configuracao/erro/descreverExpressaoRegularInvalida';
+import { descreverIdiomaInvalido } from '@/aplicacao/configuracao/erro/descreverIdiomaInvalido';
 import { descreverLinhaInvalida } from '@/aplicacao/configuracao/erro/descreverLinhaInvalida';
 import { descreverMargemInvalida } from '@/aplicacao/configuracao/erro/descreverMargemInvalida';
 import { descreverOpcaoInvalida } from '@/aplicacao/configuracao/erro/descreverOpcaoInvalida';
@@ -30,6 +31,10 @@ describe('descreverErroDeConfiguracao', () => {
 		{
 			erro: { tipo: 'expressaoRegularInvalida', origem: '[' },
 			esperado: descreverExpressaoRegularInvalida({ tipo: 'expressaoRegularInvalida', origem: '[' }),
+		},
+		{
+			erro: { tipo: 'idiomaInvalido', recebido: 'klingon' },
+			esperado: descreverIdiomaInvalido(),
 		},
 		{
 			erro: { tipo: 'linhaInvalida', recebido: -1 },

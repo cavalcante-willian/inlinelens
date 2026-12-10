@@ -3,6 +3,7 @@ import type { ErroDeConfiguracao } from '@/dominio/erro/ErroDeConfiguracao';
 import { descreverConfiguracaoMalFormada } from './descreverConfiguracaoMalFormada';
 import { descreverExclusaoSemFonte } from './descreverExclusaoSemFonte';
 import { descreverExpressaoRegularInvalida } from './descreverExpressaoRegularInvalida';
+import { descreverIdiomaInvalido } from './descreverIdiomaInvalido';
 import { descreverLinhaInvalida } from './descreverLinhaInvalida';
 import { descreverMargemInvalida } from './descreverMargemInvalida';
 import { descreverOpcaoInvalida } from './descreverOpcaoInvalida';
@@ -20,6 +21,7 @@ export const DESCRITORES_DE_ERRO_DE_CONFIGURACAO: {
 	configuracaoMalFormada: descreverConfiguracaoMalFormada,
 	exclusaoSemFonte: descreverExclusaoSemFonte,
 	expressaoRegularInvalida: descreverExpressaoRegularInvalida,
+	idiomaInvalido: descreverIdiomaInvalido,
 	linhaInvalida: descreverLinhaInvalida,
 	margemInvalida: descreverMargemInvalida,
 	opcaoInvalida: descreverOpcaoInvalida,

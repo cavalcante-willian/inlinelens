@@ -41,6 +41,7 @@ function preparar(): {
 		memoria: new Map(),
 		registradorDeInfo: { info: vi.fn() },
 		memoriaDoLimite: new Map(),
+		catalogos: new Map(),
 	};
 
 	return {
@@ -107,6 +108,7 @@ describe('atualizarDocumentosVisiveis', () => {
 				memoria: new Map(),
 				registradorDeInfo: { info: vi.fn() },
 				memoriaDoLimite: new Map(),
+				catalogos: new Map(),
 			},
 			carregada: CARREGADA,
 			lerAreaVisivel,

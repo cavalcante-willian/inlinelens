@@ -13,6 +13,7 @@ export const CONFIGURACAO_PADRAO: ConfiguracaoDaExtensao = {
 		maximoDeCaracteres: 500,
 		maximoDeMensagens: 1000,
 		margem: '4ch',
+		idioma: 'pt-br',
 	},
 	exclusao: {
 		fontes: [],

@@ -8,8 +8,10 @@ import type { RegistradorDeInfo } from '@/aplicacao/portas/log/RegistradorDeInfo
 import { CONFIGURACAO_PADRAO } from '@/dominio/configuracao/CONFIGURACAO_PADRAO';
 import type { Diagnostico } from '@/dominio/diagnostico/Diagnostico';
 import { ExclusaoPorFonte } from '@/dominio/exclusao/ExclusaoPorFonte';
+import type { CatalogosDeTraducao } from '@/dominio/traducao/CatalogosDeTraducao';
 
 import { construirDiagnostico } from '@teste/fixtures/diagnostico/construirDiagnostico';
+import { construirCatalogo } from '@teste/fixtures/traducao/construirCatalogo';
 import { documentoDe } from '@teste/fixtures/valor/documentoDe';
 import { linhaDe } from '@teste/fixtures/valor/linhaDe';
 
@@ -45,7 +47,10 @@ function carregar(
  * @param diagnosticos - o que a fonte devolve para o documento
  * @returns a função que atualiza com um pedido e as espiãs do desenhista e do log
  */
-function preparar(diagnosticos: () => readonly Diagnostico[]): {
+function preparar(
+	diagnosticos: () => readonly Diagnostico[],
+	catalogos: CatalogosDeTraducao = new Map(),
+): {
 	readonly atualizar: (carregada?: ConfiguracaoCarregada) => void;
 	readonly desenhar: ReturnType<typeof vi.fn<DesenhistaDeDecoracoes['desenhar']>>;
 	readonly info: ReturnType<typeof vi.fn<RegistradorDeInfo['info']>>;
@@ -58,6 +63,7 @@ function preparar(diagnosticos: () => readonly Diagnostico[]): {
 		memoria: new Map(),
 		registradorDeInfo: { info },
 		memoriaDoLimite: new Map(),
+		catalogos,
 	};
 	const atualizar = (carregada: ConfiguracaoCarregada = carregar()): void => {
 		const pedido: PedidoDeAtualizacao = { documento: DOCUMENTO, areaVisivel: AREA, carregada };
@@ -85,6 +91,21 @@ describe('atualizarDecoracoes', () => {
 
 		expect(desenhar).toHaveBeenCalledExactlyOnceWith(DOCUMENTO, [
 			{ linha: linhaDe(4), severidade: 'erro', texto: 'sem uso', margem: '4ch' },
+		]);
+	});
+
+	/** Com o catálogo da fonte, o texto desenhado é a mensagem traduzida. */
+	it('desenha a mensagem traduzida quando a fonte tem catálogo', () => {
+		const catalogos: CatalogosDeTraducao = new Map([
+			['ts', construirCatalogo([['1005', "'{0}' expected.", "'{0}' esperado."]])],
+		]);
+		const original = construirDiagnostico({ fonte: 'ts', codigo: '1005', mensagem: "'}' expected." });
+		const { atualizar, desenhar } = preparar(() => [original], catalogos);
+
+		atualizar();
+
+		expect(desenhar).toHaveBeenCalledExactlyOnceWith(DOCUMENTO, [
+			{ linha: linhaDe(0), severidade: 'erro', texto: "'}' esperado.", margem: '4ch' },
 		]);
 	});
 

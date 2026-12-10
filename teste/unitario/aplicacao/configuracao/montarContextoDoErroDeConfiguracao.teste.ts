@@ -24,6 +24,7 @@ describe('montarContextoDoErroDeConfiguracao', () => {
 		{ erro: { tipo: 'configuracaoMalFormada', recebido: 42 } },
 		{ erro: { tipo: 'exclusaoSemFonte', origem: '(regra)' } },
 		{ erro: { tipo: 'expressaoRegularInvalida', origem: '[' } },
+		{ erro: { tipo: 'idiomaInvalido', recebido: 'klingon' } },
 		{ erro: { tipo: 'linhaInvalida', recebido: -1 } },
 		{ erro: { tipo: 'margemInvalida', recebido: '4' } },
 	])('leva só a variante quando o erro é $erro.tipo', ({ erro }) => {

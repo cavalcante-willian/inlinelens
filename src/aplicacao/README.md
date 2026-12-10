@@ -43,7 +43,16 @@ decoração, escrever no `settings.json`) é de quem implementa a porta. Cada ca
   de um documento e faz a memória lembrá-lo como vazio, para a próxima atualização redesenhar. O limite de mensagens
   atingido vai ao log **uma vez**, na transição (`filtrarAvisoDeLimite`, `registrarLimiteDeMensagens`), só com a
   contagem de linhas. Quem guarda o estado é a `MemoriaDeDecoracoes` e a `MemoriaDoLimiteDeMensagens` (só dado), com
-  uma função para esquecer o documento ao fechá-lo (`esquecerDecoracoesDoDocumento`, `esquecerLimiteDoDocumento`).
+  uma função para esquecer o documento ao fechá-lo (`esquecerDecoracoesDoDocumento`, `esquecerLimiteDoDocumento`). A
+  mensagem do diagnóstico mais grave é traduzida com o catálogo da fonte dele (`traduzirDiagnostico`, do domínio) **na
+  montagem do texto**, depois de a exclusão decidir sobre o diagnóstico original e antes do modelo e do corte no máximo
+  de caracteres; os catálogos chegam por `DependenciasDeAtualizarDecoracoes.catalogos`, e um mapa vazio deixa a mensagem
+  como a fonte a publicou.
+- **`traducao`**: `carregarCatalogosDeTraducao` pede, pela porta `FonteDeCatalogosDeTraducao`, o catálogo de cada fonte
+  de `PASTA_DO_CATALOGO_POR_FONTE` no idioma escolhido e devolve os que foram carregados, por fonte. Com o idioma
+  `original` nada é pedido. Um catálogo indisponível não derruba os outros nem a extensão: a fonte fica fora do mapa e
+  o log recebe um aviso com a fonte, o idioma e o motivo; o que foi carregado vai ao log com a contagem de modelos
+  (`registrarCarregamentoDoCatalogo`), e nenhum registro leva texto do arquivo.
 - **`exclusao_problemas`**: `excluirProblema` grava a regra que esconde um problema e, se não conseguir, dá conta da
   falha ao usuário, que foi quem pediu. `adicionarExclusaoDoProblema` é o núcleo: monta o texto da regra
   (`montarTextoDeExclusao`, do domínio) e a entrega ao escritor **pela fila** de escritas, de modo que duas exclusões
@@ -80,7 +89,7 @@ esta camada acrescenta:
 aplicacao/
 ├── atualizacao_decoracoes/
 │   ├── atualizarDecoracoes.ts                      # caso de uso: lê, exclui, agrupa e desenha só o que mudou
-│   ├── DependenciasDeAtualizarDecoracoes.ts        # a fonte, o desenhista, as memórias e o log de que ele precisa
+│   ├── DependenciasDeAtualizarDecoracoes.ts        # a fonte, o desenhista, as memórias, o log e os catálogos
 │   ├── DependenciasDeLimparDecoracoes.ts           # o desenhista e a memória de que limpar precisa
 │   ├── esquecerDecoracoesDoDocumento.ts            # libera a memória do documento que fecha
 │   ├── esquecerLimiteDoDocumento.ts                # libera a memória do limite do documento que fecha
@@ -105,6 +114,7 @@ aplicacao/
 │   │   ├── descreverConfiguracaoMalFormada.ts      # o texto desse erro, em português
 │   │   ├── descreverExclusaoSemFonte.ts            # o texto desse erro, em português
 │   │   ├── descreverExpressaoRegularInvalida.ts    # o texto desse erro, em português
+│   │   ├── descreverIdiomaInvalido.ts              # o texto desse erro, em português
 │   │   ├── descreverLinhaInvalida.ts               # o texto desse erro, em português
 │   │   ├── descreverMargemInvalida.ts              # o texto desse erro, em português
 │   │   ├── descreverOpcaoInvalida.ts               # o texto desse erro, em português
@@ -154,9 +164,16 @@ aplicacao/
 │   │   ├── RegistradorDeAviso.ts                   # registra o que foi contornado
 │   │   ├── RegistradorDeErro.ts                    # registra uma falha, com a causa
 │   │   └── RegistradorDeInfo.ts                    # registra o que acontece de normal
-│   └── notificacao/
-│       ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
-│       └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
+│   ├── notificacao/
+│   │   ├── NotificadorDeAviso.ts                   # mostra um aviso ao usuário
+│   │   └── NotificadorDeErro.ts                    # mostra que uma ação pedida não foi feita
+│   └── traducao/
+│       └── FonteDeCatalogosDeTraducao.ts           # o catálogo de uma fonte e de um idioma, ou o motivo de faltar
+├── traducao/
+│   ├── carregarCatalogosDeTraducao.ts              # caso de uso: o catálogo de cada fonte no idioma escolhido
+│   ├── DependenciasDeCarregarCatalogosDeTraducao.ts # a porta dos catálogos e onde registrar
+│   ├── registrarCarregamentoDoCatalogo.ts          # o log de cada catálogo: carregado ou indisponível
+│   └── RegistradoresDoCatalogo.ts                  # onde registrar a informação e o aviso
 └── README.md
 ```
 
@@ -168,6 +185,11 @@ as memórias e os filtros uma vez, é dona deles e liga as portas aos adaptadore
 ```typescript
 const memoria: MemoriaDeDecoracoes = new Map();
 const memoriaDoLimite: MemoriaDoLimiteDeMensagens = new Map();
+const catalogos = await carregarCatalogosDeTraducao(
+	{ fonte: fonteDeCatalogos, registradorDeInfo, registradorDeAviso },
+	'pt-br',
+);
+// catalogos: um catálogo por fonte carregada; vazio com o idioma 'original' ou se nenhum pôde ser carregado.
 
 const carregada = carregarConfiguracao({
 	leitor,
@@ -180,7 +202,7 @@ const carregada = carregarConfiguracao({
 // usuário recebe um só aviso, que não se repete se o conjunto de erros for o mesmo da carga anterior.
 
 atualizarDecoracoes(
-	{ fonte, desenhista, memoria, registradorDeInfo, memoriaDoLimite },
+	{ fonte, desenhista, memoria, registradorDeInfo, memoriaDoLimite, catalogos },
 	{ documento, areaVisivel, carregada },
 );
 // O desenhista recebe uma decoração por linha com problema. Chamar de novo com os mesmos diagnósticos não gera
@@ -229,6 +251,7 @@ teste/unitario/aplicacao/
 │   │   ├── descreverConfiguracaoMalFormada.teste.ts
 │   │   ├── descreverExclusaoSemFonte.teste.ts
 │   │   ├── descreverExpressaoRegularInvalida.teste.ts
+│   │   ├── descreverIdiomaInvalido.teste.ts
 │   │   ├── descreverLinhaInvalida.teste.ts
 │   │   ├── descreverMargemInvalida.teste.ts
 │   │   └── descreverOpcaoInvalida.teste.ts
@@ -239,18 +262,21 @@ teste/unitario/aplicacao/
 │   ├── montarAvisosDeConfiguracao.teste.ts
 │   ├── montarContextoDoErroDeConfiguracao.teste.ts
 │   └── registrarErrosDeConfiguracao.teste.ts
-└── exclusao_problemas/
-    ├── erro/
-    │   ├── descreverConfiguracaoRecusada.teste.ts
-    │   ├── descreverDiagnosticoNaoExcluivel.teste.ts
-    │   ├── descreverSemEditorAtivo.teste.ts
-    │   └── descreverSemProblemaNaLinha.teste.ts
-    ├── adicionarExclusaoDoProblema.teste.ts
-    ├── descreverErroDeExclusao.teste.ts
-    ├── escolherProblemaDaLinha.teste.ts
-    ├── excluirProblema.teste.ts
-    ├── excluirProblemaDaLinha.teste.ts
-    └── localizarProblemaDoCursor.teste.ts
+├── exclusao_problemas/
+│   ├── erro/
+│   │   ├── descreverConfiguracaoRecusada.teste.ts
+│   │   ├── descreverDiagnosticoNaoExcluivel.teste.ts
+│   │   ├── descreverSemEditorAtivo.teste.ts
+│   │   └── descreverSemProblemaNaLinha.teste.ts
+│   ├── adicionarExclusaoDoProblema.teste.ts
+│   ├── descreverErroDeExclusao.teste.ts
+│   ├── escolherProblemaDaLinha.teste.ts
+│   ├── excluirProblema.teste.ts
+│   ├── excluirProblemaDaLinha.teste.ts
+│   └── localizarProblemaDoCursor.teste.ts
+└── traducao/
+    ├── carregarCatalogosDeTraducao.teste.ts
+    └── registrarCarregamentoDoCatalogo.teste.ts
 ```
 
 ### Executar
@@ -273,12 +299,13 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `carregarConfiguracao` | `carregarConfiguracao.teste.ts` (padrão sem erro, opção inválida ignorada, exclusão inválida só some ela, não objeto vira o padrão, log toda carga e aviso uma vez) |
 | `avisarErrosDeConfiguracao`, `FiltroDeAvisoRepetido`, `montarAvisosDeConfiguracao` | os três `*.teste.ts` (um aviso por carga, conjunto igual suprimido, o mesmo erro volta a avisar depois de uma carga sem erros) |
 | `montarContextoDoErroDeConfiguracao`, `registrarErrosDeConfiguracao` | os dois `*.teste.ts` (só variante e nome da opção; nunca o texto escrito pelo usuário) |
-| `descreverErroDeConfiguracao` e as seis funções de `configuracao/erro/` | os sete `*.teste.ts` (o despachante só escolhe; o texto é conferido em cada função, e o valor recebido de uma opção inválida nunca aparece) |
+| `descreverErroDeConfiguracao` e as sete funções de `configuracao/erro/` | os oito `*.teste.ts` (o despachante só escolhe; o texto é conferido em cada função, e o valor recebido de uma opção inválida nunca aparece) |
 | `atualizarDecoracoes` | `atualizarDecoracoes.teste.ts` (uma decoração por linha, o mais grave da linha, excluído nunca desenhado, texto só na área visível acima do teto, sem chamada repetida, lista vazia limpa, limite registrado uma vez) |
 | `limparDecoracoes` | `limparDecoracoes.teste.ts` (só desenha se havia decorações, e a próxima atualização redesenha) |
 | `filtrarDecoracoesRepetidas`, `esquecerDecoracoesDoDocumento` | os dois `*.teste.ts` (memória por documento, documento novo conta como vazio, esquecer não afeta os demais) |
 | `filtrarAvisoDeLimite`, `esquecerLimiteDoDocumento`, `registrarLimiteDeMensagens` | os três `*.teste.ts` (avisa na transição, não repete, avisa de novo ao sair e voltar; o documento nunca vai ao log) |
-| `montarTextoDaLinha`, `montarDecoracaoDaLinha`, `montarDecoracoesDoDocumento` | os três `*.teste.ts` (modelo, corte no máximo, `texto` e `margem` omitidos sem texto, a margem da configuração e não uma fixa, ordem dos grupos) |
+| `montarTextoDaLinha`, `montarDecoracaoDaLinha`, `montarDecoracoesDoDocumento` | os três `*.teste.ts` (modelo, corte no máximo, `texto` e `margem` omitidos sem texto, a margem da configuração e não uma fixa, ordem dos grupos, e a tradução antes do modelo e do corte, com a fonte sem catálogo mantida) |
+| `carregarCatalogosDeTraducao`, `registrarCarregamentoDoCatalogo` | os dois `*.teste.ts` em `traducao/` (idioma original não pede nada, catálogo carregado vai ao mapa e ao log com a contagem, indisponível fica fora do mapa e vai ao log só com fonte, idioma e motivo) |
 | `adicionarExclusaoDoProblema` | `adicionarExclusaoDoProblema.teste.ts` (grava a regra, devolve a recusa do editor, nada gravado sem fonte, e a segunda exclusão só grava depois da primeira) |
 | `excluirProblema`, `descreverErroDeExclusao` e as quatro funções de `exclusao_problemas/erro/` | os `*.teste.ts` de mesmo nome (sem aviso no sucesso, log só com a variante, o motivo do editor nunca vai ao log nem ao usuário, e cada variante entregue à função que a descreve) |
 | `escolherProblemaDaLinha` | `escolherProblemaDaLinha.teste.ts` (o mais grave em qualquer ordem, só a linha pedida, o escondido por regra ignorado, e `semProblemaNaLinha` sem problema ou com todos escondidos) |
@@ -317,3 +344,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#2` | Cria a camada: `portas`, `concorrencia`, `configuracao`, `atualizacao_decoracoes` e `exclusao_problemas`. Nenhuma outra camada depende dela ainda. |
 | `#18` | Excluir o problema da linha do cursor: a porta `LeitorDoCursor` (com `PosicaoDoCursor`), `excluirProblemaDaLinha`, `localizarProblemaDoCursor` e `escolherProblemaDaLinha`. `ErroDeExclusao` ganha as variantes `semEditorAtivo` e `semProblemaNaLinha`, com a função que descreve cada uma. |
 | `#20` | Correção: `montarDecoracaoDaLinha` passa a preencher `margem` com `mensagem.margem` quando a linha recebe texto. Antes a decoração nunca levava a margem, e a opção não tinha efeito. |
+| `#23` | Tradução da mensagem: `DependenciasDeAtualizarDecoracoes` ganha o campo obrigatório `catalogos`, e `montarTextoDaLinha`, `montarDecoracaoDaLinha` e `montarDecoracoesDoDocumento` passam a receber os catálogos como último argumento. Acrescenta a porta `FonteDeCatalogosDeTraducao`, o caso de uso `carregarCatalogosDeTraducao` e `descreverIdiomaInvalido`, registrada em `DESCRITORES_DE_ERRO_DE_CONFIGURACAO`. |

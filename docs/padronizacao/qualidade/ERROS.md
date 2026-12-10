@@ -80,7 +80,7 @@ diferente — por isso o tipo carrega a causa:
 | Variante | Reação esperada |
 |---|---|
 | `expressaoRegularInvalida` | Avisar mostrando a regra; ignorar **só ela**, as demais continuam valendo |
-| `margemInvalida` (e demais opções fora de faixa) | Avisar; usar o valor padrão **apenas** dessa opção |
+| `margemInvalida`, `idiomaInvalido` (e demais opções fora de faixa) | Avisar; usar o valor padrão **apenas** dessa opção |
 | `exclusaoSemFonte` | Avisar; ignorar a exclusão |
 | `regraNaoEncontrada` | Mensagem orientando a configurar o caminho dos arquivos de linter, com atalho para a opção |
 | `configuracaoRecusadaPeloEditor` | Mensagem de erro visível — a ação que o usuário pediu **não** foi feita |
