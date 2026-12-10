@@ -143,6 +143,8 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
 │   ├── MargemInvalida.ts                    # o valor não é uma medida de margem aceita
+│   ├── SemEditorAtivo.ts                    # não há editor de texto ativo para o que o usuário pediu
+│   ├── SemProblemaNaLinha.ts                # a linha do cursor não mostra nenhum problema
 │   └── OpcaoInvalida.ts                     # uma opção com valor inválido; diz qual
 ├── exclusao/
 │   ├── compilarExpressaoDeExclusao.ts       # compilar a expressão uma vez, com as opções iu
@@ -174,6 +176,7 @@ src/dominio/                                # DOMÍNIO — TypeScript puro, zero
 │   └── ValoresDoModelo.ts                   # os valores que um modelo pode usar
 ├── resultado/
 │   ├── listarErroDoResultado.ts             # o erro numa lista de zero ou um item, para reagir só à falha
+│   ├── listarValorDoResultado.ts            # o valor numa lista de zero ou um item, para reagir só ao sucesso
 │   ├── Resultado.ts                         # sucesso ou falha, como dado
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── transmutacao/
@@ -220,12 +223,19 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
 │   ├── erro/
 │   │   ├── descreverConfiguracaoRecusada.ts        # o texto do erro de gravação recusada
 │   │   ├── descreverDiagnosticoNaoExcluivel.ts     # o texto do erro de problema sem regra
+│   │   ├── descreverSemEditorAtivo.ts              # o texto do erro de não haver editor de texto ativo
+│   │   ├── descreverSemProblemaNaLinha.ts          # o texto do erro de a linha do cursor não mostrar problema
 │   │   └── DESCRITORES_DE_ERRO_DE_EXCLUSAO.ts      # variante do erro → função que a descreve
 │   ├── adicionarExclusaoDoProblema.ts              # monta a regra e a grava pela fila de escritas
 │   ├── DependenciasDaGravacaoDeExclusao.ts         # o escritor e a fila de escritas
 │   ├── DependenciasDeExcluirProblema.ts            # a gravação, mais o log e a notificação de erro
+│   ├── DependenciasDeExcluirProblemaDaLinha.ts     # o que excluir um problema usa, mais o que o localiza
+│   ├── DependenciasDeLocalizarProblemaDoCursor.ts  # o cursor, a fonte de diagnósticos e as regras vigentes
 │   ├── descreverErroDeExclusao.ts                  # escolhe o texto pela variante do erro
-│   └── excluirProblema.ts                          # caso de uso: grava e, na falha, registra e avisa
+│   ├── escolherProblemaDaLinha.ts                  # o mais grave da linha que as regras não escondem
+│   ├── excluirProblema.ts                          # caso de uso: grava e, na falha, registra e avisa
+│   ├── excluirProblemaDaLinha.ts                   # caso de uso: localiza o problema da linha do cursor e o exclui
+│   └── localizarProblemaDoCursor.ts                # lê o cursor e escolhe o problema da linha, ou o motivo de não haver
 ├── configuracao/
 │   ├── erro/
 │   │   ├── descreverConfiguracaoMalFormada.ts      # o texto desse erro, em português
@@ -261,6 +271,9 @@ src/aplicacao/                          # APLICAÇÃO — TypeScript puro, depen
     │   └── DesenhistaDeDecoracoes.ts               # substitui as decorações de um documento
     ├── diagnosticos/
     │   └── FonteDeDiagnosticos.ts                  # os diagnósticos de um documento
+    ├── editor/
+    │   ├── LeitorDoCursor.ts                       # onde o cursor está, ou nenhum editor ativo
+    │   └── PosicaoDoCursor.ts                      # o documento e a linha do cursor
     ├── log/                                        # uma porta por nível (ver runtime/OBSERVABILIDADE.md)
     │   ├── ContextoDeLog.ts                        # os metadados de um registro, só primitivos
     │   ├── RegistradorDeAviso.ts                   # registra o que foi contornado
