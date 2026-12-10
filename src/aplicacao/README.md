@@ -49,7 +49,12 @@ decoração, escrever no `settings.json`) é de quem implementa a porta. Cada ca
   (`montarTextoDeExclusao`, do domínio) e a entrega ao escritor **pela fila** de escritas, de modo que duas exclusões
   seguidas não se intercalam e uma não perde a outra. A falha é registrada no log só com a variante e mostrada ao
   usuário em português (`descreverErroDeExclusao`, com uma função por erro em `erro/`); o motivo que o editor deu na
-  recusa não vai nem para o log nem para a mensagem.
+  recusa não vai nem para o log nem para a mensagem. `excluirProblemaDaLinha` é o que o usuário aciona sem apontar um
+  problema: `localizarProblemaDoCursor` lê o cursor pela porta `LeitorDoCursor`, consulta os diagnósticos do documento
+  dele e `escolherProblemaDaLinha` devolve o mais grave que as regras não escondem, que é o que a linha mostra. Não
+  haver editor de texto ativo (`SemEditorAtivo`) e a linha não mostrar problema (`SemProblemaNaLinha`) são erros
+  tipados, descritos como os outros e mostrados ao usuário, mas **não vão ao log**: não são falha da extensão. O
+  caso de uso reage ao erro e ao valor percorrendo `listarErroDoResultado` e `listarValorDoResultado`, sem `if`.
 
 ## Estrutura
 
@@ -117,12 +122,19 @@ aplicacao/
 │   ├── erro/
 │   │   ├── descreverConfiguracaoRecusada.ts        # o texto do erro de gravação recusada
 │   │   ├── descreverDiagnosticoNaoExcluivel.ts     # o texto do erro de problema sem regra
+│   │   ├── descreverSemEditorAtivo.ts              # o texto do erro de não haver editor de texto ativo
+│   │   ├── descreverSemProblemaNaLinha.ts          # o texto do erro de a linha do cursor não mostrar problema
 │   │   └── DESCRITORES_DE_ERRO_DE_EXCLUSAO.ts      # variante do erro → função que a descreve
 │   ├── adicionarExclusaoDoProblema.ts              # monta a regra e a grava pela fila de escritas
 │   ├── DependenciasDaGravacaoDeExclusao.ts         # o escritor e a fila de escritas
 │   ├── DependenciasDeExcluirProblema.ts            # a gravação, mais o log e a notificação de erro
+│   ├── DependenciasDeExcluirProblemaDaLinha.ts     # o que excluir um problema usa, mais o que o localiza
+│   ├── DependenciasDeLocalizarProblemaDoCursor.ts  # o cursor, a fonte de diagnósticos e as regras vigentes
 │   ├── descreverErroDeExclusao.ts                  # escolhe o texto pela variante do erro
-│   └── excluirProblema.ts                          # caso de uso: grava e, na falha, registra e avisa
+│   ├── escolherProblemaDaLinha.ts                  # o mais grave da linha que as regras não escondem
+│   ├── excluirProblema.ts                          # caso de uso: grava e, na falha, registra e avisa
+│   ├── excluirProblemaDaLinha.ts                   # caso de uso: localiza o problema da linha do cursor e o exclui
+│   └── localizarProblemaDoCursor.ts                # lê o cursor e escolhe o problema da linha, ou o motivo de não haver
 ├── portas/
 │   ├── atraso/
 │   │   └── EstrategiaDeAtraso.ts                   # decide quando atualizar depois de os diagnósticos mudarem
@@ -134,6 +146,9 @@ aplicacao/
 │   │   └── DesenhistaDeDecoracoes.ts               # substitui as decorações de um documento
 │   ├── diagnosticos/
 │   │   └── FonteDeDiagnosticos.ts                  # os diagnósticos de um documento
+│   ├── editor/
+│   │   ├── LeitorDoCursor.ts                       # onde o cursor está, ou nenhum editor ativo
+│   │   └── PosicaoDoCursor.ts                      # o documento e a linha do cursor
 │   ├── log/
 │   │   ├── ContextoDeLog.ts                        # os metadados de um registro, só primitivos
 │   │   ├── RegistradorDeAviso.ts                   # registra o que foi contornado
@@ -227,10 +242,15 @@ teste/unitario/aplicacao/
 └── exclusao_problemas/
     ├── erro/
     │   ├── descreverConfiguracaoRecusada.teste.ts
-    │   └── descreverDiagnosticoNaoExcluivel.teste.ts
+    │   ├── descreverDiagnosticoNaoExcluivel.teste.ts
+    │   ├── descreverSemEditorAtivo.teste.ts
+    │   └── descreverSemProblemaNaLinha.teste.ts
     ├── adicionarExclusaoDoProblema.teste.ts
     ├── descreverErroDeExclusao.teste.ts
-    └── excluirProblema.teste.ts
+    ├── escolherProblemaDaLinha.teste.ts
+    ├── excluirProblema.teste.ts
+    ├── excluirProblemaDaLinha.teste.ts
+    └── localizarProblemaDoCursor.teste.ts
 ```
 
 ### Executar
@@ -260,7 +280,10 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `filtrarAvisoDeLimite`, `esquecerLimiteDoDocumento`, `registrarLimiteDeMensagens` | os três `*.teste.ts` (avisa na transição, não repete, avisa de novo ao sair e voltar; o documento nunca vai ao log) |
 | `montarTextoDaLinha`, `montarDecoracaoDaLinha`, `montarDecoracoesDoDocumento` | os três `*.teste.ts` (modelo, corte no máximo, `texto` omitido e não vazio, ordem dos grupos) |
 | `adicionarExclusaoDoProblema` | `adicionarExclusaoDoProblema.teste.ts` (grava a regra, devolve a recusa do editor, nada gravado sem fonte, e a segunda exclusão só grava depois da primeira) |
-| `excluirProblema`, `descreverErroDeExclusao` e as duas funções de `exclusao_problemas/erro/` | os quatro `*.teste.ts` (sem aviso no sucesso, log só com a variante, o motivo do editor nunca vai ao log nem ao usuário) |
+| `excluirProblema`, `descreverErroDeExclusao` e as quatro funções de `exclusao_problemas/erro/` | os `*.teste.ts` de mesmo nome (sem aviso no sucesso, log só com a variante, o motivo do editor nunca vai ao log nem ao usuário, e cada variante entregue à função que a descreve) |
+| `escolherProblemaDaLinha` | `escolherProblemaDaLinha.teste.ts` (o mais grave em qualquer ordem, só a linha pedida, o escondido por regra ignorado, e `semProblemaNaLinha` sem problema ou com todos escondidos) |
+| `localizarProblemaDoCursor` | `localizarProblemaDoCursor.teste.ts` (o problema da linha consultando só o documento do cursor, `semEditorAtivo` sem consultar a fonte, e `semProblemaNaLinha`) |
+| `excluirProblemaDaLinha` | `excluirProblemaDaLinha.teste.ts` (grava a regra do problema da linha, o mais grave com vários, avisa sem gravar nem registrar log sem editor ou sem problema, e deixa a falha da exclusão a cargo de `excluirProblema`) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos, interfaces ou dados):
 
@@ -268,7 +291,7 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 |---|---|---|
 | Todas as interfaces de `portas/` e `ContextoDeLog` | os testes dos casos de uso, que as substituem por `vi.fn` | contratos sem código executável |
 | `Descartavel`, `SinalDeCancelamento` | `EmissorDeGeracao` | interfaces; o emissor devolve o `SinalDeCancelamento` |
-| `Dependencias...` (quatro) e `PedidoDeAtualizacao`, `ConfiguracaoCarregada` | os testes dos casos de uso que as recebem | só descrevem a forma do argumento ou do retorno |
+| `Dependencias...` e `PedidoDeAtualizacao`, `ConfiguracaoCarregada` | os testes dos casos de uso que as recebem | só descrevem a forma do argumento ou do retorno |
 | `MemoriaDeDecoracoes`, `MemoriaDoLimiteDeMensagens` | os testes de `filtrar...` e `esquecer...` | tipos `Map` só de dado |
 | `DESCRITORES_DE_ERRO_DE_CONFIGURACAO`, `DESCRITORES_DE_ERRO_DE_EXCLUSAO` | `descreverErroDeConfiguracao`, `descreverErroDeExclusao` | tabelas de dados, exercitadas pelo despachante; o tipo obriga uma entrada por variante |
 
@@ -291,3 +314,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | PR | Mudança no contrato desta camada |
 |---|---|
 | `#2` | Cria a camada: `portas`, `concorrencia`, `configuracao`, `atualizacao_decoracoes` e `exclusao_problemas`. Nenhuma outra camada depende dela ainda. |
+| `#18` | Excluir o problema da linha do cursor: a porta `LeitorDoCursor` (com `PosicaoDoCursor`), `excluirProblemaDaLinha`, `localizarProblemaDoCursor` e `escolherProblemaDaLinha`. `ErroDeExclusao` ganha as variantes `semEditorAtivo` e `semProblemaNaLinha`, com a função que descreve cada uma. |

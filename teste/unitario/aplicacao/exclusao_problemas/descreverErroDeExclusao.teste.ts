@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { descreverErroDeExclusao } from '@/aplicacao/exclusao_problemas/descreverErroDeExclusao';
 import { descreverConfiguracaoRecusada } from '@/aplicacao/exclusao_problemas/erro/descreverConfiguracaoRecusada';
 import { descreverDiagnosticoNaoExcluivel } from '@/aplicacao/exclusao_problemas/erro/descreverDiagnosticoNaoExcluivel';
+import { descreverSemEditorAtivo } from '@/aplicacao/exclusao_problemas/erro/descreverSemEditorAtivo';
+import { descreverSemProblemaNaLinha } from '@/aplicacao/exclusao_problemas/erro/descreverSemProblemaNaLinha';
 import type { ErroDeExclusao } from '@/dominio/erro/ErroDeExclusao';
 
 /**
@@ -22,6 +24,14 @@ describe('descreverErroDeExclusao', () => {
 		{
 			erro: { tipo: 'diagnosticoNaoExcluivel' },
 			esperado: descreverDiagnosticoNaoExcluivel(),
+		},
+		{
+			erro: { tipo: 'semEditorAtivo' },
+			esperado: descreverSemEditorAtivo(),
+		},
+		{
+			erro: { tipo: 'semProblemaNaLinha' },
+			esperado: descreverSemProblemaNaLinha(),
 		},
 	])('entrega o erro $erro.tipo à função que o descreve', ({ erro, esperado }) => {
 		expect(descreverErroDeExclusao(erro)).toBe(esperado);

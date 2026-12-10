@@ -26,13 +26,16 @@ avisado.
   por `tipo`: `sucesso` carrega o `valor`, `falha` carrega o `erro`. `tentar` é o **único `try/catch` do domínio**: roda
   uma operação que lança (o construtor de `RegExp`, por exemplo), converte o erro **do tipo esperado** em falha tipada e
   relança qualquer outro, para um defeito não ser mascarado como erro de configuração. `listarErroDoResultado` devolve
-  o erro numa lista de zero ou um item, para reagir só à falha sem um `if`.
+  o erro numa lista de zero ou um item, para reagir só à falha sem um `if`, e `listarValorDoResultado` faz o mesmo com
+  o valor, para reagir só ao sucesso.
 - **`erro`**: um tipo por causa, cada um num arquivo, com o valor recebido para o aviso mostrar o que o usuário
   escreveu: `ExpressaoRegularInvalida`, `MargemInvalida`, `ExclusaoSemFonte`, `LinhaInvalida`, `OpcaoInvalida` (diz
   qual opção) e `ConfiguracaoMalFormada`. `ErroDeConfiguracao` é a união deles, o que a leitura da configuração devolve.
   Para gravar a configuração e excluir um problema há `ConfiguracaoRecusadaPeloEditor` (a gravação foi recusada, com o
   motivo que o editor deu), `DiagnosticoNaoExcluivel` (o problema não dá uma regra, e não leva o diagnóstico, que pode
-  ter código do usuário) e `DocumentoInvalido`. `ErroDeEscrita` e `ErroDeExclusao` são as uniões desses.
+  ter código do usuário), `SemEditorAtivo` e `SemProblemaNaLinha` (não haver o que excluir: sem editor de texto ativo,
+  ou a linha do cursor sem problema; situações esperadas, e não defeitos) e `DocumentoInvalido`. `ErroDeEscrita` e
+  `ErroDeExclusao` são as uniões desses.
 - **`valor`**: `Marca`, o tipo de marca que impede trocar valores de mesma forma e significados diferentes, a `Linha`,
   um inteiro maior ou igual a zero, e o `Documento`, a identidade de um documento como texto normalizado (não vazio).
   `ehLinhaValida` e `ehDocumentoValido` conferem, `lerLinha` e `lerDocumento` fabricam a partir de um dado cru (o
@@ -159,6 +162,8 @@ dominio
 │   ├── ExpressaoRegularInvalida.ts          # o texto não compila como expressão regular
 │   ├── LinhaInvalida.ts                     # o valor não é uma linha
 │   ├── MargemInvalida.ts                    # o valor não é uma medida de margem aceita
+│   ├── SemEditorAtivo.ts                    # não há editor de texto ativo para o que o usuário pediu
+│   ├── SemProblemaNaLinha.ts                # a linha do cursor não mostra nenhum problema
 │   └── OpcaoInvalida.ts                     # uma opção com valor inválido; diz qual
 ├── exclusao/
 │   ├── compilarExpressaoDeExclusao.ts       # compilar a expressão uma vez, com as opções iu
@@ -190,6 +195,7 @@ dominio
 │   └── ValoresDoModelo.ts                   # os valores que um modelo pode usar
 ├── resultado/
 │   ├── listarErroDoResultado.ts             # o erro numa lista de zero ou um item, para reagir só à falha
+│   ├── listarValorDoResultado.ts            # o valor numa lista de zero ou um item, para reagir só ao sucesso
 │   ├── Resultado.ts                         # sucesso ou falha, como dado
 │   └── tentar.ts                            # o único try/catch: erro esperado vira falha
 ├── transmutacao/
@@ -318,6 +324,7 @@ teste
         │   └── truncarMensagem.teste.ts
         ├── resultado/
         │   ├── listarErroDoResultado.teste.ts
+        │   ├── listarValorDoResultado.teste.ts
         │   ├── Resultado.teste.ts
         │   └── tentar.teste.ts
         ├── transmutacao/
@@ -352,6 +359,7 @@ deve ser atualizada a cada PR que mudar a árvore.
 | `garantirExaustivo`, `garantirPresente`, `relancarErro` | os três `*.teste.ts` de mesmo nome (`garantirPresente` aceita valor "falso" e só recusa `undefined`) |
 | `Resultado` | `Resultado.teste.ts` (o discriminante `tipo` estreita para o valor ou para o erro) |
 | `listarErroDoResultado` | `listarErroDoResultado.teste.ts` (o erro numa lista na falha, e a lista vazia no sucesso) |
+| `listarValorDoResultado` | `listarValorDoResultado.teste.ts` (o valor numa lista no sucesso, inclusive o valor ausente, e a lista vazia na falha) |
 | `tentar` | `tentar.teste.ts` (sucesso, erro esperado e de subclasse convertidos, erro inesperado relançado) |
 | `ehLinhaValida`, `lerLinha`, `converterLinhaParaExibicao` | os três `*.teste.ts` de mesmo nome |
 | `ehDocumentoValido`, `lerDocumento` | os dois `*.teste.ts` de mesmo nome (só texto não vazio é um documento) |
@@ -395,3 +403,4 @@ chaves e os mesmos valores padrão: depende de o manifesto declarar as opções 
 |---|---|
 | `#1` | Cria a camada: `invariante`, `resultado`, `erro`, `valor`, `diagnostico`, `mensagem`, `alinhamento`, `exclusao`, `transmutacao` e `configuracao`, com os grupos `mensagem`, `exclusao` e `atraso`. Nenhuma outra camada depende dela ainda. |
 | `#2` | Acrescenta o que a camada `aplicacao` consome: `visibilidade` (`AreaVisivel`, `estaNaAreaVisivel`, `selecionarGruposComMensagem`); `Documento`, `ehDocumentoValido` e `lerDocumento` em `valor`; `ConfiguracaoRecusadaPeloEditor`, `DiagnosticoNaoExcluivel`, `DocumentoInvalido`, `ErroDeEscrita` e `ErroDeExclusao` em `erro`; `removerDiagnosticosExcluidos` e `montarTextoDeExclusao` em `exclusao`; `acharDiagnosticoMaisGrave` em `diagnostico`; e `listarErroDoResultado` em `resultado`. Só acrescenta: nenhum item existente mudou de assinatura. |
+| `#18` | Acrescenta `SemEditorAtivo` e `SemProblemaNaLinha` em `erro`, que entram na união `ErroDeExclusao`, e `listarValorDoResultado` em `resultado`. Quem trata `ErroDeExclusao` por variante passa a precisar descrever as duas novas. |
