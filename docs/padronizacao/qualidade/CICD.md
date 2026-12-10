@@ -219,6 +219,23 @@ desenho no editor não é verificável por teste automatizado (ver
    de arquivo, fim de linha e identificador de documento se comportam de forma
    diferente por sistema, e nada disso aparece só em Linux.
 
+**Ligar a publicação na loja pela primeira vez.** Tudo, menos o último passo,
+acontece fora do repositório e com a conta de quem mantém o projeto:
+
+1. Criar o publicador na página de gerenciamento da loja do VS Code, com o
+   identificador igual ao campo `publisher` do `package.json`.
+2. Criar um token de acesso pessoal no Azure DevOps, com o escopo de gerenciar
+   extensões da loja (`Marketplace` › `Manage`) e acesso a todas as
+   organizações, e anotar a validade dele.
+3. Gravar o token como o segredo `VSCE_PAT` do repositório.
+4. Definir a variável `PUBLICAR_NA_LOJA` do repositório como `true`.
+5. Publicar uma tag estável: a primeira versão estável que o fluxo de tag criar
+   é a que vai para a loja. Uma tag de pré-lançamento nunca vai.
+
+Faltando o segredo ou a variável, o passo é pulado com um aviso. Com os dois
+presentes, o fluxo tenta publicar: um token que venceu ou que perdeu o escopo
+faz esse passo falhar, e o token novo substitui o segredo.
+
 O token de publicação existe apenas nos segredos do CI e nunca é impresso em
 log. O artefato publicado é sempre gerado pelo CI a partir da tag (ver
 [`SEGURANCA.md`](SEGURANCA.md)).
