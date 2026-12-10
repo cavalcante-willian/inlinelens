@@ -26,8 +26,8 @@ describe('montarDecoracoesDoDocumento', () => {
 		const segundo = construirGrupoPorLinha(7, [construirDiagnostico({ severidade: 'aviso', mensagem: 'b' })]);
 
 		expect(montarDecoracoesDoDocumento([primeiro, segundo], [primeiro, segundo], PADRAO)).toEqual([
-			{ linha: linhaDe(1), severidade: 'erro', texto: 'a' },
-			{ linha: linhaDe(7), severidade: 'aviso', texto: 'b' },
+			{ linha: linhaDe(1), severidade: 'erro', texto: 'a', margem: '4ch' },
+			{ linha: linhaDe(7), severidade: 'aviso', texto: 'b', margem: '4ch' },
 		]);
 	});
 
@@ -39,7 +39,7 @@ describe('montarDecoracoesDoDocumento', () => {
 		const decoracoes = montarDecoracoesDoDocumento([comTexto, semTexto], [comTexto], PADRAO);
 
 		expect(decoracoes).toEqual([
-			{ linha: linhaDe(1), severidade: 'erro', texto: 'visível' },
+			{ linha: linhaDe(1), severidade: 'erro', texto: 'visível', margem: '4ch' },
 			{ linha: linhaDe(500), severidade: 'erro' },
 		]);
 		expect('texto' in (decoracoes[1] ?? {})).toBe(false);

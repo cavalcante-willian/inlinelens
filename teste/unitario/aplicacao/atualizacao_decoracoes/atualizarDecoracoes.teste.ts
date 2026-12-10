@@ -84,7 +84,7 @@ describe('atualizarDecoracoes', () => {
 		atualizar();
 
 		expect(desenhar).toHaveBeenCalledExactlyOnceWith(DOCUMENTO, [
-			{ linha: linhaDe(4), severidade: 'erro', texto: 'sem uso' },
+			{ linha: linhaDe(4), severidade: 'erro', texto: 'sem uso', margem: '4ch' },
 		]);
 	});
 
@@ -97,7 +97,7 @@ describe('atualizarDecoracoes', () => {
 		atualizar();
 
 		expect(desenhar).toHaveBeenCalledExactlyOnceWith(DOCUMENTO, [
-			{ linha: linhaDe(0), severidade: 'erro', texto: 'erro grave' },
+			{ linha: linhaDe(0), severidade: 'erro', texto: 'erro grave', margem: '4ch' },
 		]);
 	});
 
@@ -118,7 +118,7 @@ describe('atualizarDecoracoes', () => {
 		atualizar(carregar(1));
 
 		expect(desenhar).toHaveBeenCalledExactlyOnceWith(DOCUMENTO, [
-			{ linha: linhaDe(5), severidade: 'erro', texto: 'visível' },
+			{ linha: linhaDe(5), severidade: 'erro', texto: 'visível', margem: '4ch' },
 			{ linha: linhaDe(900), severidade: 'erro' },
 		]);
 	});

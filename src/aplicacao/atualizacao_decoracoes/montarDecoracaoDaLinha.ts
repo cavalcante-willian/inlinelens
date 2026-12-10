@@ -6,15 +6,15 @@ import { acharDiagnosticoMaisGrave } from '@/dominio/diagnostico/acharDiagnostic
 import { montarTextoDaLinha } from './montarTextoDaLinha';
 
 /**
- * Monta a decoração de uma linha com problema: o realce, na severidade do diagnóstico mais grave, e o texto quando a
- * linha o recebe.
+ * Monta a decoração de uma linha com problema: o realce, na severidade do diagnóstico mais grave, e o texto, com a
+ * margem que o separa do fim da linha, quando a linha o recebe.
  *
- * Sem texto, a decoração fica só com o realce, e o campo `texto` é omitido, e não esvaziado: um objeto de opções
- * vazio ainda cria um estilo no editor.
+ * Sem texto, a decoração fica só com o realce, e os campos `texto` e `margem` são omitidos, e não esvaziados: um
+ * objeto de opções vazio ainda cria um estilo no editor, e a margem só existe para separar a mensagem do código.
  *
  * @param grupo - os diagnósticos da linha, já ordenados por gravidade
  * @param comTexto - `true` quando a linha recebe mensagem, o que não acontece acima do limite de mensagens
- * @param configuracao - o modelo e o máximo de caracteres da mensagem
+ * @param configuracao - o modelo, o máximo de caracteres e a margem da mensagem
  * @returns a decoração da linha
  */
 export function montarDecoracaoDaLinha(
@@ -26,6 +26,6 @@ export function montarDecoracaoDaLinha(
 	return {
 		linha: grupo.linha,
 		severidade: acharDiagnosticoMaisGrave(grupo).severidade,
-		...(texto === undefined ? {} : { texto }),
+		...(texto === undefined ? {} : { texto, margem: configuracao.margem }),
 	};
 }

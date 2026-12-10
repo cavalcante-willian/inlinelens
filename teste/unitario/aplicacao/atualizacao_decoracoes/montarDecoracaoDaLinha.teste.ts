@@ -15,8 +15,8 @@ const PADRAO = CONFIGURACAO_PADRAO.mensagem;
  * recebe e o campo omitido, e não vazio, quando não há texto.
  */
 describe('montarDecoracaoDaLinha', () => {
-	/** Linha que recebe texto: a decoração tem a linha, a severidade do mais grave e o texto montado. */
-	it('inclui a linha, a severidade e o texto quando a linha recebe mensagem', () => {
+	/** Linha que recebe texto: a decoração tem a linha, a severidade do mais grave, o texto montado e a margem. */
+	it('inclui a linha, a severidade, o texto e a margem quando a linha recebe mensagem', () => {
 		const grupo = construirGrupoPorLinha(4, [
 			construirDiagnostico({ severidade: 'aviso', mensagem: 'sem uso' }),
 			construirDiagnostico({ severidade: 'dica', mensagem: 'outra' }),
@@ -26,7 +26,26 @@ describe('montarDecoracaoDaLinha', () => {
 			linha: linhaDe(4),
 			severidade: 'aviso',
 			texto: 'sem uso',
+			margem: '4ch',
 		});
+	});
+
+	/** A margem é a configurada pelo usuário, e não uma fixa: é por ela que a mensagem se afasta do fim da linha. */
+	it('usa a margem da configuração', () => {
+		const grupo = construirGrupoPorLinha(4, [construirDiagnostico({ mensagem: 'sem uso' })]);
+
+		const decoracao = montarDecoracaoDaLinha(grupo, true, { ...PADRAO, margem: '12px' });
+
+		expect(decoracao.margem).toBe('12px');
+	});
+
+	/** Sem texto não há mensagem a afastar do código, e o campo é omitido, e não esvaziado. */
+	it('omite a margem quando a linha não recebe texto', () => {
+		const grupo = construirGrupoPorLinha(4, [construirDiagnostico({ mensagem: 'sem uso' })]);
+
+		const decoracao = montarDecoracaoDaLinha(grupo, false, PADRAO);
+
+		expect('margem' in decoracao).toBe(false);
 	});
 
 	/** Acima do limite de mensagens a linha mantém o realce e perde o texto. */
