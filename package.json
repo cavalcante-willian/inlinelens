@@ -2,7 +2,7 @@
 	"name": "inlinelens",
 	"displayName": "InlineLens",
 	"description": "Mostra erros, avisos e demais diagnósticos do editor na própria linha do código.",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"publisher": "cavalcante-willian",
 	"license": "GPL-3.0-or-later",
 	"repository": {

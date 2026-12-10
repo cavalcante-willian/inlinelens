@@ -6,6 +6,8 @@ Todas as mudanças relevantes do InlineLens ficam neste arquivo. O formato segue
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-12-10
+
 ### Adicionado
 
 - A mensagem de cada diagnóstico aparece ao fim da linha, nas cores do tema para a gravidade. Uma linha com vários
