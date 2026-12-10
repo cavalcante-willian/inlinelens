@@ -1,8 +1,7 @@
 import { garantirPresente } from '@/dominio/invariante/garantirPresente';
 
 import type { ModeloCompilado } from './ModeloCompilado';
-import type { ProgressoDaBusca } from './ProgressoDaBusca';
-import { avancarNaBusca } from './avancarNaBusca';
+import { percorrerTrechosDoModelo } from './percorrerTrechosDoModelo';
 
 /**
  * Lê, na ordem em que aparecem, os argumentos que um texto tem num modelo com argumentos.
@@ -23,14 +22,7 @@ export function lerArgumentosDoTexto(modelo: ModeloCompilado, texto: string): re
 	const ultima = garantirPresente(partes.at(-1), 'um modelo compilado tem ao menos um trecho');
 	const fim = texto.length - ultima.length;
 	const cabe = texto.startsWith(primeira) && texto.endsWith(ultima) && fim - primeira.length >= indices.length;
-	const progresso = cabe
-		? partes
-				.slice(1, -1)
-				.reduce<ProgressoDaBusca | undefined>((atual, trecho) => avancarNaBusca(atual, trecho, texto, fim), {
-					desde: primeira.length,
-					argumentos: [],
-				})
-		: undefined;
+	const progresso = cabe ? percorrerTrechosDoModelo(partes.slice(1, -1), texto, primeira.length, fim) : undefined;
 	const todos = progresso === undefined ? undefined : [...progresso.argumentos, texto.slice(progresso.desde, fim)];
 
 	return todos?.every(argumento => argumento !== '') === true ? todos : undefined;
