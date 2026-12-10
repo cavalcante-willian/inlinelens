@@ -1,5 +1,6 @@
 import { observarMudancaDeConfiguracao } from '@/adaptadores/vscode/eventos/observarMudancaDeConfiguracao';
 import type { Descartavel } from '@/aplicacao/concorrencia/Descartavel';
+import { SerializadorDeOperacoes } from '@/aplicacao/concorrencia/SerializadorDeOperacoes';
 import { FiltroDeAvisoRepetido } from '@/aplicacao/configuracao/FiltroDeAvisoRepetido';
 
 import { NOME_DA_SECAO_DE_CONFIGURACAO } from './NOME_DA_SECAO_DE_CONFIGURACAO';
@@ -9,18 +10,20 @@ import { juntarDescartaveis } from './juntarDescartaveis';
 import { montarAtualizacao } from './montarAtualizacao';
 
 /**
- * Monta a extensão: cria o que vive o tempo todo, o log e o filtro de aviso, monta o que depende da configuração e o
- * monta de novo quando a configuração muda.
+ * Monta a extensão: cria o que vive o tempo todo, o log, o filtro de aviso e a fila das escritas, monta o que depende
+ * da configuração e o monta de novo quando a configuração muda.
  *
- * O log e o filtro ficam fora do que é remontado: o canal de saída não pode ser recriado a cada mudança, e o filtro
- * existe justamente para lembrar o aviso de uma montagem para a outra.
+ * Os três ficam fora do que é remontado: o canal de saída não pode ser recriado a cada mudança, o filtro existe
+ * justamente para lembrar o aviso de uma montagem para a outra, e a fila deve ordenar as escritas pedidas antes e
+ * depois de uma recarga.
  *
  * @returns o descartável que desmonta tudo, na ordem inversa da montagem
  */
 export function montarExtensao(): Descartavel {
 	const log = criarLogDaExtensao();
 	const filtro = new FiltroDeAvisoRepetido();
-	const atualizacao = criarReiniciavel(() => montarAtualizacao(log, filtro));
+	const serializador = new SerializadorDeOperacoes();
+	const atualizacao = criarReiniciavel(() => montarAtualizacao(log, filtro, serializador));
 	const observador = observarMudancaDeConfiguracao({
 		secao: NOME_DA_SECAO_DE_CONFIGURACAO,
 		aoMudar: atualizacao.reiniciar,
