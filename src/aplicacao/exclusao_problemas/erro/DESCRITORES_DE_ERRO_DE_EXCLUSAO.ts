@@ -2,6 +2,8 @@ import type { ErroDeExclusao } from '@/dominio/erro/ErroDeExclusao';
 
 import { descreverConfiguracaoRecusada } from './descreverConfiguracaoRecusada';
 import { descreverDiagnosticoNaoExcluivel } from './descreverDiagnosticoNaoExcluivel';
+import { descreverSemEditorAtivo } from './descreverSemEditorAtivo';
+import { descreverSemProblemaNaLinha } from './descreverSemProblemaNaLinha';
 
 /**
  * Qual função descreve cada variante de `ErroDeExclusao`.
@@ -14,4 +16,6 @@ export const DESCRITORES_DE_ERRO_DE_EXCLUSAO: {
 } = {
 	configuracaoRecusadaPeloEditor: descreverConfiguracaoRecusada,
 	diagnosticoNaoExcluivel: descreverDiagnosticoNaoExcluivel,
+	semEditorAtivo: descreverSemEditorAtivo,
+	semProblemaNaLinha: descreverSemProblemaNaLinha,
 };
