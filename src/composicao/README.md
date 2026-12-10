@@ -11,8 +11,9 @@ Tirar das outras camadas a pergunta "quem é o outro lado desta porta?". A aplic
 implementa, e aqui as duas pontas se encontram, de modo que trocar um adaptador (um atraso diferente, outro canal de
 log) é mudar este pacote e nenhum caso de uso.
 
-- **`montarExtensao`**: cria o que vive o tempo todo, o log, o `FiltroDeAvisoRepetido` e o `SerializadorDeOperacoes`,
-  monta o que depende da configuração e o **monta de novo** quando a configuração muda
+- **`montarExtensao`**: recebe a pasta da extensão e cria o que vive o tempo todo, o log, o `FiltroDeAvisoRepetido`, o
+  `SerializadorDeOperacoes` e a fonte dos catálogos de tradução (sem estado, lê `catalogos/` dessa pasta), monta o que
+  depende da configuração e o **monta de novo** quando a configuração muda
   (`observarMudancaDeConfiguracao`, na seção `inlinelens`). O log fica fora da remontagem porque o canal de saída não
   pode ser recriado a cada mudança, o filtro porque existe para lembrar o aviso de uma montagem para a outra, e a fila
   das escritas porque deve ordenar as exclusões pedidas antes e depois de uma recarga. Devolve um só `Descartavel` que
@@ -22,9 +23,16 @@ log) é mudar este pacote e nenhum caso de uso.
   cada montagem. Monta, para `excluirProblemaDaLinha`, o escritor da seção `inlinelens`, o leitor do cursor e o
   notificador de erro da janela do editor.
 - **`montarAtualizacao`**: o que depende da configuração. Lê a configuração, cria o desenho e o atraso, liga o
-  observador de diagnósticos ao atraso e pede a primeira atualização dos documentos já visíveis (os diagnósticos que o
-  editor já tinha ao montar não geram evento). Montar de novo refaz tudo com os valores novos, e o desenho começa do
-  zero: o conjunto de decorações e as memórias são novos, e por isso todo documento visível é desenhado outra vez.
+  observador de diagnósticos ao atraso e inicia a carga dos catálogos de tradução, que ao concluir pede a primeira
+  atualização dos documentos já visíveis (os diagnósticos que o editor já tinha ao montar não geram evento). Montar de
+  novo refaz tudo com os valores novos, inclusive o idioma, e o desenho começa do zero: o conjunto de decorações e as
+  memórias são novos, e por isso todo documento visível é desenhado outra vez.
+- **`carregarCatalogosDaExtensao`**: liga a carga dos catálogos do idioma configurado ao resto da montagem. A carga
+  roda em segundo plano (`carregarCatalogosEmSegundoPlano`): a montagem não a espera, e quando ela termina os catálogos
+  entram no mapa que quem desenha lê (`preencherCatalogos`) e a primeira atualização é pedida. Ela é pedida também
+  quando a carga falha (`carregarCatalogosSemFalhar` registra a causa e devolve nenhum catálogo) ou o idioma é
+  `original`, e então a mensagem aparece como a fonte a publicou. Liberar o descartável antes de a carga terminar
+  cancela o efeito dela, para uma montagem desfeita não preencher o mapa nem pedir atualização.
 - **`observarEditorDaExtensao`**: liga cada evento do editor ao que a extensão faz em resposta. Diagnósticos e rolagem
   pedem a atualização do documento à estratégia de atraso. A mudança dos editores visíveis chama
   `reagirAEditoresVisiveis`: as decorações pertencem ao editor, e não ao documento, então um editor que aparece, é
@@ -57,23 +65,29 @@ Um item público por arquivo, e cada arquivo com uma razão para mudar, como nas
 ```text
 composicao/
 ├── atualizarDocumentosVisiveis.ts          # atualiza só os documentos que têm área visível
+├── carregarCatalogosDaExtensao.ts          # liga a carga dos catálogos à primeira atualização e ao log
+├── carregarCatalogosEmSegundoPlano.ts      # carrega sem bloquear, preenche o mapa e avisa que concluiu
+├── carregarCatalogosSemFalhar.ts           # a falha inesperada da carga vira nenhum catálogo e um registro
 ├── carregarConfiguracaoDaExtensao.ts       # o leitor da seção e o aviso pela janela; o filtro vem de fora
 ├── criarAtrasoDaExtensao.ts                # o atraso, que atualiza os visíveis e protege a falha
 ├── criarDecoracaoDaExtensao.ts             # fonte, desenhista e as duas memórias
 ├── criarLogDaExtensao.ts                   # o canal de log e um registrador por nível
 ├── DecoracaoCriada.ts                      # as dependências da atualização e o descartável do desenho
 ├── DependenciasDeAtualizarDocumentos.ts    # o caso de uso, a configuração vigente e a leitura da área
+├── DependenciasDeCarregarCatalogosDaExtensao.ts  # a configuração, o mapa, a fonte, o atraso e o log
 ├── criarReiniciavel.ts                     # monta um recurso e o monta de novo, liberando o anterior antes
 ├── DependenciasDeReagirAEditoresVisiveis.ts  # a memória, a estratégia e a leitura dos visíveis
 ├── DependenciasDeReagirAoFechamento.ts     # as duas memórias de que o documento fechado é esquecido
 ├── juntarDescartaveis.ts                   # um descartável que libera vários, do último para o primeiro
 ├── LogCriado.ts                            # os registradores e o descartável do canal
 ├── montarAtualizacao.ts                    # o que depende da configuração: desenho, atraso e observadores
-├── montarExtensao.ts                       # o log e o filtro de aviso, e a remontagem ao mudar a configuração
+├── montarExtensao.ts                       # o log, o filtro, a fila e a fonte dos catálogos; remonta ao mudar a configuração
 ├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
 ├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
 ├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
 ├── registrarComandosDaExtensao.ts          # registra os comandos, com o que cada um usa
+├── PedidoDeCargaEmSegundoPlano.ts          # como carregar, onde guardar e o que fazer depois
+├── preencherCatalogos.ts                   # copia os catálogos carregados para o mapa em uso
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 ├── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
@@ -82,12 +96,14 @@ composicao/
 
 ## Testes
 
-`atualizarDocumentosVisiveis`, `criarReiniciavel`, `juntarDescartaveis`, `reagirAEditoresVisiveis` e
+`atualizarDocumentosVisiveis`, `carregarCatalogosEmSegundoPlano`, `carregarCatalogosSemFalhar`,
+`preencherCatalogos`, `criarReiniciavel`, `juntarDescartaveis`, `reagirAEditoresVisiveis` e
 `reagirAoFechamentoDoDocumento` são puras e entram no gate de 100% (`teste/unitario/composicao/`). `montarExtensao`
 importa `vscode` em execução, então fica fora do gate e é verificada dentro do editor
 (`teste/integracao/suite/composicao/MontagemDaExtensao.teste.ts`): o canal e a carga da configuração são registrados,
 o caminho de uma mudança de diagnósticos até o desenho roda sem registrar falha, abrir e fechar um documento passa
-pelos observadores de editores e de fechamento sem registrar falha, e desmontar não lança.
+pelos observadores de editores e de fechamento sem registrar falha, a montagem com a configuração padrão carrega o
+catálogo do TypeScript em português e registra a carga, e desmontar não lança.
 `MontagemDaExtensaoComandos.teste.ts` confere que a montagem registra o comando de excluir e a desmontagem o remove, e
 que acioná-lo com um problema na linha do cursor percorre a cadeia inteira até o escritor: como a extensão mínima não
 registra a seção `inlinelens`, a gravação é recusada, e o log guarda só a variante do erro. Como esse caso escreve uma
@@ -116,3 +132,4 @@ comando de excluir, em que a regra é de fato gravada, também só foi conferido
 | `#16` | `montarExtensao` passa a remontar a atualização quando a configuração muda: entram `montarAtualizacao`, `criarReiniciavel` e `ReiniciavelCriado`, e `carregarConfiguracaoDaExtensao` recebe o filtro de aviso de fora. |
 | `#17` | `observarEditorDaExtensao` liga diagnósticos, rolagem, mudança dos editores visíveis e fechamento de documento; entram `reagirAEditoresVisiveis` e `reagirAoFechamentoDoDocumento`, e `montarAtualizacao` passa a usá-la. |
 | `#19` | `registrarComandosDaExtensao` registra o comando de excluir o problema da linha, e `montarAtualizacao` passa a registrá-lo. `montarExtensao` cria o `SerializadorDeOperacoes` fora da remontagem e o entrega a `montarAtualizacao`. |
+| `#24` | A tradução chega à tela: `montarExtensao` passa a receber a pasta da extensão (`activate` entrega `contexto.extensionUri`) e cria a fonte dos catálogos, e `montarAtualizacao` inicia a carga (`carregarCatalogosDaExtensao`, sobre `carregarCatalogosEmSegundoPlano`, `carregarCatalogosSemFalhar` e `preencherCatalogos`). A primeira atualização dos documentos visíveis passa a esperar a carga. |
