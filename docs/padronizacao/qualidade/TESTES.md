@@ -226,7 +226,8 @@ arquivos, incluindo `converterDiagnostico` e `listarDiagnosticosConvertidos`,
 que recebem o diagnóstico por estrutura e não por classe), mais
 `vscode/configuracao/acrescentarRegraNaListaDeExclusao` e
 `vscode/configuracao/descreverCausaDaRecusa`,
-`vscode/configuracao/lerFontesGravadasPeloUsuario`, as sete de
+`vscode/configuracao/lerFontesGravadasPeloUsuario`,
+`vscode/cursor/lerPosicaoDoCursor`, as sete de
 `vscode/decoracao` (que recebem o editor e o intervalo por estrutura), as duas
 de `vscode/notificacao` (que recebem a janela por estrutura), as oito de
 `vscode/log` (que recebem o canal por estrutura),

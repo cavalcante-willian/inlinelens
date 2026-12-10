@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { ID_DO_COMANDO_EXCLUIR_PROBLEMA } from '@/adaptadores/vscode/comandos/ID_DO_COMANDO_EXCLUIR_PROBLEMA';
 import { CONFIGURACAO_PADRAO } from '@/dominio/configuracao/CONFIGURACAO_PADRAO';
 import { lerConfiguracaoDaExtensao } from '@/dominio/configuracao/lerConfiguracaoDaExtensao';
 
 import { achatarConfiguracao } from '@teste/fixtures/manifesto/achatarConfiguracao';
 import { aninharConfiguracao } from '@teste/fixtures/manifesto/aninharConfiguracao';
+import { lerComandosDoManifesto } from '@teste/fixtures/manifesto/lerComandosDoManifesto';
 import { lerConfiguracoesRestritasDoManifesto } from '@teste/fixtures/manifesto/lerConfiguracoesRestritasDoManifesto';
 import { lerOpcoesDoManifesto } from '@teste/fixtures/manifesto/lerOpcoesDoManifesto';
 
@@ -106,6 +108,24 @@ describe('CoerenciaDoManifesto', () => {
 			'inlinelens.exclusao.expressoes',
 			'inlinelens.exclusao.padroesDeArquivo',
 		]);
+	});
+
+	/** Os comandos do manifesto são os que o código registra: um identificador de um lado só não funciona. */
+	it('declara os mesmos comandos que o código registra, nem um a mais nem a menos', () => {
+		expect(lerComandosDoManifesto().map(comando => comando.comando)).toStrictEqual([
+			ID_DO_COMANDO_EXCLUIR_PROBLEMA,
+		]);
+	});
+
+	/** Todo comando tem título e categoria, que é o que o usuário lê na paleta de comandos. */
+	it.each(lerComandosDoManifesto())('descreve o comando $comando com título e categoria', ({ titulo, categoria }) => {
+		expect(titulo?.trim()).toBeTruthy();
+		expect(categoria?.trim()).toBeTruthy();
+	});
+
+	/** Todo comando está na seção da extensão: o prefixo evita colisão com os comandos de outras extensões. */
+	it.each(lerComandosDoManifesto())('usa para $comando o prefixo da seção da extensão', ({ comando }) => {
+		expect(comando.startsWith('inlinelens.')).toBe(true);
 	});
 
 	/** Toda chave restrita existe no manifesto: uma restrição de uma opção que não existe não restringe nada. */

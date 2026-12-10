@@ -29,6 +29,7 @@ export default defineConfig({
 				'src/adaptadores/vscode/diagnosticos/normalizarDocumento.ts',
 				'src/adaptadores/vscode/diagnosticos/converterDiagnostico.ts',
 				'src/adaptadores/vscode/diagnosticos/listarDiagnosticosConvertidos.ts',
+				'src/adaptadores/vscode/cursor/lerPosicaoDoCursor.ts',
 				'src/adaptadores/vscode/configuracao/acrescentarRegraNaListaDeExclusao.ts',
 				'src/adaptadores/vscode/configuracao/descreverCausaDaRecusa.ts',
 				'src/adaptadores/vscode/configuracao/lerFontesGravadasPeloUsuario.ts',

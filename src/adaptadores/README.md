@@ -104,6 +104,17 @@ dentro do editor. Os demais ainda não existem (ver "Ainda não existe").
   com o método do seu nível (`JanelaDeAvisos` e `JanelaDeErros`, uma por arquivo): o `window` do editor as satisfaz sem
   conversão, e é a composição quem o entrega. Rodam em Node com uma janela falsa. A mensagem não leva atalho nem ação:
   só informa.
+- **`criarLeitorDoCursorDoEditor`** (em `vscode/cursor/`): a implementação de `LeitorDoCursor` sobre o editor de texto
+  ativo. Lê a cada chamada e não guarda nada: o editor ativo e o cursor mudam o tempo todo. Sem editor ativo, a leitura
+  é a ausência. A conversão é de `lerPosicaoDoCursor`, que recebe o editor por estrutura (`EditorComCursor`) e roda em
+  Node: o documento passa por `normalizarDocumento`, a linha por `lerLinha`, e se um dos dois não é válido o resultado é
+  a ausência. O cursor é a extremidade ativa da seleção.
+- **`registrarComandoExcluirProblema`** (em `vscode/comandos/`): registra `inlinelens.excluirProblema`, cujo
+  identificador está em `ID_DO_COMANDO_EXCLUIR_PROBLEMA` e é o mesmo que o manifesto declara (um teste confere). Só liga
+  o comando ao `aoExecutar` das dependências (`DependenciasDoComandoExcluirProblema`): o que excluir e o que mostrar ao
+  usuário são do caso de uso. Ignora os argumentos com que o editor o chama, e o que executa passa por
+  `protegerCallbackDoEditor`, então uma falha inesperada vai ao log de erro, com a causa, e o comando continua
+  registrado. Devolve o `Descartavel` que cancela o registro.
 - **`criarRegistradorDeInfo`, `criarRegistradorDeAviso` e `criarRegistradorDeErro`** (em `vscode/log/`): as
   implementações das três portas de log, uma por nível e cada uma em arquivo próprio, sobre um **canal de saída do tipo
   log** do editor (`createOutputChannel` com `{ log: true }`), que a composição cria e libera. O nível mínimo que o
@@ -145,6 +156,14 @@ adaptadores/
 │   ├── EstadoDoAtraso.ts                           # o temporizador e os documentos pendentes (só dado)
 │   └── reiniciarTemporizadorDoAtraso.ts            # cada evento recomeça a espera
 ├── vscode/
+│   ├── comandos/
+│   │   ├── DependenciasDoComandoExcluirProblema.ts  # o que executar e a porta de erro
+│   │   ├── ID_DO_COMANDO_EXCLUIR_PROBLEMA.ts       # `inlinelens.excluirProblema`, o mesmo do manifesto
+│   │   └── registrarComandoExcluirProblema.ts      # registra o comando; a falha vai ao log de erro
+│   ├── cursor/
+│   │   ├── criarLeitorDoCursorDoEditor.ts          # implementa LeitorDoCursor sobre o editor ativo
+│   │   ├── EditorComCursor.ts                      # o endereço e a linha do cursor, por estrutura
+│   │   └── lerPosicaoDoCursor.ts                   # editor → documento e linha, ou a ausência
 │   ├── decoracao/
 │   │   ├── agruparDecoracoesPorSeveridade.ts       # um grupo por severidade; as quatro sempre, vazias limpam o tipo
 │   │   ├── aplicarDecoracoesNoEditor.ts            # uma chamada de setDecorations por severidade, sempre as quatro
@@ -266,6 +285,8 @@ teste/unitario/adaptadores/
 │   ├── entregarDocumentosPendentes.teste.ts
 │   └── reiniciarTemporizadorDoAtraso.teste.ts
 └── vscode/
+    ├── cursor/
+    │   └── lerPosicaoDoCursor.teste.ts
     └── diagnosticos/
         ├── converterCodigoDoDiagnostico.teste.ts
         ├── converterDiagnostico.teste.ts
@@ -292,13 +313,13 @@ pnpm exec vitest run teste/unitario/adaptadores
 ### Cobertura
 
 O gate de **100%** (instruções, ramos, funções e linhas, em `vitest.config.mts`) cobre estas peças, que rodam em Node:
-os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, as sete de
-`vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/`, a de `vscode/visibilidade/` e as duas de
-`vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à regra de que `adaptadores` não tem gate
-numérico
-(`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa regra, o de que a cobertura dentro do editor mede
-o que foi executado e não o que foi verificado, não vale para o que roda em Node. A lista é por nome de arquivo: um
-arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entra.
+os arquivos de `atraso/`, as sete peças puras de `vscode/diagnosticos/`, as três de `vscode/configuracao/`, a de
+`vscode/cursor/`, as sete de `vscode/decoracao/`, as oito de `vscode/log/`, as duas de `vscode/notificacao/`, a de
+`vscode/visibilidade/` e as duas de `vscode/eventos/` e `vscode/fronteira/`. É uma exceção decidida em 2026-12-09 à
+regra de que `adaptadores` não tem gate numérico (`docs/padronizacao/qualidade/TESTES.md`), porque o argumento dessa
+regra, o de que a cobertura dentro do editor mede o que foi executado e não o que foi verificado, não vale para o que
+roda em Node. A lista é por nome de arquivo: um arquivo puro novo entra nela, e um que importa `vscode` em execução
+nunca entra.
 
 | Peça | Teste que a cobre |
 |---|---|
@@ -324,6 +345,7 @@ arquivo puro novo entra nela, e um que importa `vscode` em execução nunca entr
 | `aplicarDecoracoesNoEditor` | `aplicarDecoracoesNoEditor.teste.ts` (as quatro chamadas na ordem da mais grave para a menos grave, a lista vazia limpa, cada tipo só recebe a sua severidade, nada passa de uma aplicação para a seguinte) |
 | `SEVERIDADES_DESENHADAS`, `IDS_DE_COR_DO_TEMA` | `IDS_DE_COR_DO_TEMA.teste.ts` (as quatro severidades na ordem, uma entrada por severidade, cor de texto própria e não vazia, só a `dica` sem cor de realce) |
 | `protegerCallbackDoEditor` | `protegerCallbackDoEditor.teste.ts` (roda na hora com os argumentos, sucesso não aciona `aoFalhar`, o que lança e a rejeição assíncrona chegam com a causa, sem lançar) |
+| `lerPosicaoDoCursor` | `lerPosicaoDoCursor.teste.ts` (o documento e a linha do cursor, a primeira linha, e a ausência quando o endereço não tem forma textual ou a linha é negativa ou fracionária) |
 | `reunirAreaVisivel` | `reunirAreaVisivel.teste.ts` (um trecho, trechos dobrados, vários editores em qualquer ordem, sem editor ou sem trecho é ausência de área, e linha negativa ou fracionária também) |
 
 Peças sem teste próprio, cobertas junto de quem as torna observáveis (são só tipos):
@@ -334,6 +356,7 @@ Peças sem teste próprio, cobertas junto de quem as torna observáveis (são s�
 | `JanelaDeAvisos`, `JanelaDeErros` | `criarNotificadorDeAviso` e `criarNotificadorDeErro` | interfaces; cada janela é exercitada pelo notificador do seu nível |
 | `CanalDeInfo`, `CanalDeAviso`, `CanalDeErro` | `criarRegistradorDeInfo`, `criarRegistradorDeAviso` e `criarRegistradorDeErro` | interfaces; cada canal é exercitado pelo registrador do seu nível |
 | `EditorComAreaVisivel` | `reunirAreaVisivel` | interface; o editor falso dos testes a satisfaz |
+| `EditorComCursor` | `lerPosicaoDoCursor` | interface; o editor falso dos testes a satisfaz |
 | `RenderOptionsDaMensagem`, `OpcaoDeDecoracao`, `EditorDeDecoracoes` | `montarRenderOptionsDaMensagem`, `montarOpcaoDeDecoracao` e `aplicarDecoracoesNoEditor` | interfaces; cada formato é exercitado por quem o monta ou o consome |
 
 ### Ainda não existe
@@ -349,11 +372,10 @@ Registrado para quem mexer na camada não achar que foi esquecido:
   tela. As cores (`IDS_DE_COR_DO_TEMA`) são identificadores de cor do próprio tema, provisórios, e a verificação visual
   manual ainda não foi feita. As cores próprias da extensão entram com o manifesto, e a escolha do usuário com o
   arquivo de estilo.
-- **Os comandos do manifesto** (`contributes.commands`): o manifesto já registra a seção `inlinelens` de configuração,
-  que o leitor lê, mas ainda não declara nenhum comando.
-- **O escritor na extensão**: `montarExtensao` (em `composicao/`), que `extensao.ts` chama ao ativar, liga o leitor, o
-  observador, a fonte, o atraso e o desenhista. O escritor não é ligado: o único caso de uso que o usa,
-  `excluirProblema`, espera o comando.
+- **Outros comandos do manifesto** (`contributes.commands`): hoje só `inlinelens.excluirProblema` está declarado e
+  registrado. O comando de abrir o canal de log e os de alternar, de navegar entre problemas e de copiar não existem.
+- **O argumento do comando de excluir**: o comando ignora os argumentos com que é chamado e age sobre a linha do
+  cursor. O botão de excluir no hover, que chamaria o comando com um problema, não existe.
 - **O `throttle` da rolagem** e a regra "problema corrigido some na hora, problema novo espera o atraso": o atraso trata
   todos os eventos igual, e separar os dois é decisão do caso de uso de atualização.
 - **Comandos, observadores de evento, gutter, hover, barra de status e `CodeLens`**: fatias futuras.
@@ -375,3 +397,4 @@ Registrado para quem mexer na camada não achar que foi esquecido:
 | `#14` | A lista dos documentos dos editores visíveis (`listarDocumentosVisiveis`), para a primeira atualização na ativação. |
 | `#16` | O observador de mudança de configuração (`observarMudancaDeConfiguracao`), para recarregar a extensão quando a seção dela muda. |
 | `#17` | Os observadores de rolagem, de mudança dos editores visíveis e de fechamento de documento (`observarRolagemDoEditor`, `observarMudancaDeEditoresVisiveis` e `observarFechamentoDeDocumento`). |
+| `#19` | O leitor do cursor (`criarLeitorDoCursorDoEditor`, com `lerPosicaoDoCursor`) e o registro do comando de excluir o problema (`registrarComandoExcluirProblema`, com o identificador do comando). |
