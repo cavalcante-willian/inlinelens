@@ -8,6 +8,7 @@ import { montarExtensao } from '@/composicao/montarExtensao';
 
 import { abrirDocumentoDoEspaco } from '@teste/integracao/suporte/abrirDocumentoDoEspaco';
 import { aguardarAte } from '@teste/integracao/suporte/aguardarAte';
+import { enderecoDaRaizDaExtensao } from '@teste/integracao/suporte/enderecoDaRaizDaExtensao';
 import { fecharTodosOsEditores } from '@teste/integracao/suporte/fecharTodosOsEditores';
 import { lerLinhasDoLogDoCanal } from '@teste/integracao/suporte/lerLinhasDoLogDoCanal';
 import { pausar } from '@teste/integracao/suporte/pausar';
@@ -36,7 +37,7 @@ describe('MontagemDaExtensaoComandos', () => {
 
 	/** A montagem registra o comando, e a desmontagem o remove: o editor só o conhece com a extensão montada. */
 	it('registra o comando ao montar e o remove ao desmontar', async () => {
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		const durante = await commands.getCommands(true);
 		montagem.dispose();
 		const depois = await commands.getCommands(true);
@@ -51,7 +52,7 @@ describe('MontagemDaExtensaoComandos', () => {
 	 */
 	it('exclui o problema da linha do cursor até o escritor, e registra a recusa da gravação', async () => {
 		const antes = listarFalhasDeExclusaoDoLog().length;
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		const documento = await abrirDocumentoDoEspaco('a.txt');
 		const editor = await window.showTextDocument(documento);
 		editor.selection = new Selection(0, 0, 0, 0);
@@ -76,7 +77,7 @@ describe('MontagemDaExtensaoComandos', () => {
 	/** Sem problema na linha do cursor, o usuário é avisado e nada é gravado: o log não registra falha nenhuma. */
 	it('não registra falha quando a linha do cursor não mostra problema', async () => {
 		const antes = listarFalhasDeExclusaoDoLog().length;
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		const editor = await window.showTextDocument(await abrirDocumentoDoEspaco('a.txt'));
 		editor.selection = new Selection(1, 0, 1, 0);
 

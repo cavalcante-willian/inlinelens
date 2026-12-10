@@ -9,9 +9,10 @@ import { montarExtensao } from '@/composicao/montarExtensao';
  * libera quando a extensão é desativada, então a extensão não exporta `deactivate`: ela não teria nada a fazer. O nome
  * `activate` é da API do editor, que exige esse identificador exato na exportação do módulo.
  *
- * @param contexto - o contexto que o editor entrega à extensão; só as `subscriptions` são usadas, e por isso é só isso
- *   que o parâmetro pede, e um objeto com elas basta nos testes
+ * @param contexto - o contexto que o editor entrega à extensão; só as `subscriptions` e a pasta da extensão
+ *   (`extensionUri`, de onde os catálogos de tradução são lidos) são usadas, e por isso é só isso que o parâmetro pede,
+ *   e um objeto com elas basta nos testes
  */
-export function activate(contexto: Pick<ExtensionContext, 'subscriptions'>): void {
-	contexto.subscriptions.push(montarExtensao());
+export function activate(contexto: Pick<ExtensionContext, 'subscriptions' | 'extensionUri'>): void {
+	contexto.subscriptions.push(montarExtensao(contexto.extensionUri));
 }

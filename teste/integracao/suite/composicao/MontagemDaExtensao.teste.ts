@@ -7,6 +7,7 @@ import { montarExtensao } from '@/composicao/montarExtensao';
 
 import { abrirDocumentoDoEspaco } from '@teste/integracao/suporte/abrirDocumentoDoEspaco';
 import { abrirDocumentoPeloEditor } from '@teste/integracao/suporte/abrirDocumentoPeloEditor';
+import { enderecoDaRaizDaExtensao } from '@teste/integracao/suporte/enderecoDaRaizDaExtensao';
 import { fecharTodosOsEditores } from '@teste/integracao/suporte/fecharTodosOsEditores';
 import { lerLinhasDoLogDoCanal } from '@teste/integracao/suporte/lerLinhasDoLogDoCanal';
 import { pausar } from '@teste/integracao/suporte/pausar';
@@ -43,7 +44,7 @@ describe('MontagemDaExtensao', () => {
 
 	/** A montagem registra, no canal próprio, a carga da configuração com as contagens. */
 	it('registra a carga da configuração no canal de log da extensão', async () => {
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		await pausar(600);
 		montagem.dispose();
 
@@ -56,11 +57,26 @@ describe('MontagemDaExtensao', () => {
 	});
 
 	/**
+	 * Com o idioma padrão, `pt-br`, a montagem carrega o catálogo do TypeScript dos arquivos do pacote e registra a
+	 * carga com a contagem de modelos. O log não leva texto do arquivo.
+	 */
+	it('carrega o catálogo de tradução do TypeScript e registra a carga', async () => {
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
+		await pausar(600);
+		montagem.dispose();
+
+		assert.match(
+			lerLinhasDoLogDoCanal(NOME_DO_CANAL_DE_LOG).join('\n'),
+			/\[info\] Catálogo de tradução carregado.*pt-br/u,
+		);
+	});
+
+	/**
 	 * Um diagnóstico publicado num documento visível percorre a fonte, o atraso e o desenhista. O resultado não é
 	 * legível, então se prova só que nenhuma falha foi registrada no caminho.
 	 */
 	it('atualiza um documento visível, depois de uma mudança de diagnósticos, sem registrar falha', async () => {
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		const documento = await abrirDocumentoDoEspaco('a.txt');
 		await window.showTextDocument(documento);
 		const colecao = languages.createDiagnosticCollection('montagem-da-extensao');
@@ -79,7 +95,7 @@ describe('MontagemDaExtensao', () => {
 	 * e de fechamento. O efeito na memória não é legível, então se prova só que nenhuma falha foi registrada.
 	 */
 	it('reage à mudança dos editores e ao fechamento de um documento sem registrar falha', async () => {
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		await abrirDocumentoPeloEditor('fechamento.txt');
 		await pausar(400);
 		await fecharTodosOsEditores();
@@ -91,7 +107,7 @@ describe('MontagemDaExtensao', () => {
 
 	/** Desmontar libera tudo sem lançar. */
 	it('desmonta sem lançar', async () => {
-		const montagem = montarExtensao();
+		const montagem = montarExtensao(enderecoDaRaizDaExtensao());
 		await pausar(300);
 
 		assert.doesNotThrow(() => {
