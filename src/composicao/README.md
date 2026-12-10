@@ -11,11 +11,16 @@ Tirar das outras camadas a pergunta "quem é o outro lado desta porta?". A aplic
 implementa, e aqui as duas pontas se encontram, de modo que trocar um adaptador (um atraso diferente, outro canal de
 log) é mudar este pacote e nenhum caso de uso.
 
-- **`montarExtensao`**: cria o que vive o tempo todo, o log e o `FiltroDeAvisoRepetido`, monta o que depende da
-  configuração e o **monta de novo** quando a configuração muda (`observarMudancaDeConfiguracao`, na seção
-  `inlinelens`). O log fica fora da remontagem porque o canal de saída não pode ser recriado a cada mudança, e o filtro
-  porque existe para lembrar o aviso de uma montagem para a outra. Devolve um só `Descartavel` que desmonta tudo, na
-  ordem inversa.
+- **`montarExtensao`**: cria o que vive o tempo todo, o log, o `FiltroDeAvisoRepetido` e o `SerializadorDeOperacoes`,
+  monta o que depende da configuração e o **monta de novo** quando a configuração muda
+  (`observarMudancaDeConfiguracao`, na seção `inlinelens`). O log fica fora da remontagem porque o canal de saída não
+  pode ser recriado a cada mudança, o filtro porque existe para lembrar o aviso de uma montagem para a outra, e a fila
+  das escritas porque deve ordenar as exclusões pedidas antes e depois de uma recarga. Devolve um só `Descartavel` que
+  desmonta tudo, na ordem inversa.
+- **`registrarComandosDaExtensao`**: registra os comandos, com o que cada um usa. O de excluir o problema da linha usa a
+  fonte de diagnósticos do desenho e as regras de exclusão da configuração vigente, e por isso é registrado de novo a
+  cada montagem. Monta, para `excluirProblemaDaLinha`, o escritor da seção `inlinelens`, o leitor do cursor e o
+  notificador de erro da janela do editor.
 - **`montarAtualizacao`**: o que depende da configuração. Lê a configuração, cria o desenho e o atraso, liga o
   observador de diagnósticos ao atraso e pede a primeira atualização dos documentos já visíveis (os diagnósticos que o
   editor já tinha ao montar não geram evento). Montar de novo refaz tudo com os valores novos, e o desenho começa do
@@ -68,6 +73,7 @@ composicao/
 ├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
 ├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
 ├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
+├── registrarComandosDaExtensao.ts          # registra os comandos, com o que cada um usa
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 ├── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
@@ -82,18 +88,24 @@ importa `vscode` em execução, então fica fora do gate e é verificada dentro 
 (`teste/integracao/suite/composicao/MontagemDaExtensao.teste.ts`): o canal e a carga da configuração são registrados,
 o caminho de uma mudança de diagnósticos até o desenho roda sem registrar falha, abrir e fechar um documento passa
 pelos observadores de editores e de fechamento sem registrar falha, e desmontar não lança.
-`AtivacaoDaExtensao.teste.ts` chama `activate`, como o editor o chama, e confere que ele registra um recurso no
-contexto e monta a extensão. Esses testes rodam a extensão mínima, que não registra a seção `inlinelens`: carregar a
-extensão real, com o manifesto e o pacote empacotado, ainda não é automatizado. O editor não oferece leitura das
-decorações, então o que aparece na tela **não** é provado por teste. A recarga ao mudar a configuração também não é
-provada por teste dentro de `montarExtensao`, porque a extensão mínima não registra a seção `inlinelens` e o editor
-rejeita gravar uma opção não registrada: as peças dela são provadas à parte (`criarReiniciavel` em Node e
-`observarMudancaDeConfiguracao` no editor), e a ligação foi conferida à mão com a extensão real.
+`MontagemDaExtensaoComandos.teste.ts` confere que a montagem registra o comando de excluir e a desmontagem o remove, e
+que acioná-lo com um problema na linha do cursor percorre a cadeia inteira até o escritor: como a extensão mínima não
+registra a seção `inlinelens`, a gravação é recusada, e o log guarda só a variante do erro. Como esse caso escreve uma
+linha de falha no log de propósito, o arquivo tem um nome que o põe depois de `MontagemDaExtensao`, cujos casos
+conferem que o log não tem falha. `AtivacaoDaExtensao.teste.ts` chama `activate`, como o editor o chama, e confere
+que ele registra um recurso no contexto e monta a extensão. Esses testes rodam a extensão mínima, que não registra a
+seção `inlinelens`: carregar a extensão real, com o manifesto e o pacote empacotado, ainda não é automatizado. O
+editor não oferece leitura das decorações, então o que aparece na tela **não** é provado por teste. A recarga ao
+mudar a configuração também não é provada por teste dentro de `montarExtensao`, porque a extensão mínima não registra
+a seção `inlinelens` e o editor rejeita gravar uma opção não registrada: as peças dela são provadas à parte
+(`criarReiniciavel` em Node e
+`observarMudancaDeConfiguracao` no editor), e a ligação foi conferida à mão com a extensão real. O caminho feliz do
+comando de excluir, em que a regra é de fato gravada, também só foi conferido à mão com a extensão real.
 
 ### Ainda não existe
 
 - **O `throttle` da rolagem**: a rolagem passa pelo atraso com `debounce`, que só atualiza depois de ela parar.
-- **O comando de excluir um problema**, que usa o escritor de configuração.
+- **Os outros comandos**: abrir o canal de log, alternar, navegar entre problemas e copiar.
 
 ## Evolução
 
@@ -103,3 +115,4 @@ rejeita gravar uma opção não registrada: as peças dela são provadas à part
 | `#15` | Sem mudança de código nesta camada: o ponto de entrada (`src/extensao.ts`) passa a chamar `montarExtensao`. |
 | `#16` | `montarExtensao` passa a remontar a atualização quando a configuração muda: entram `montarAtualizacao`, `criarReiniciavel` e `ReiniciavelCriado`, e `carregarConfiguracaoDaExtensao` recebe o filtro de aviso de fora. |
 | `#17` | `observarEditorDaExtensao` liga diagnósticos, rolagem, mudança dos editores visíveis e fechamento de documento; entram `reagirAEditoresVisiveis` e `reagirAoFechamentoDoDocumento`, e `montarAtualizacao` passa a usá-la. |
+| `#19` | `registrarComandosDaExtensao` registra o comando de excluir o problema da linha, e `montarAtualizacao` passa a registrá-lo. `montarExtensao` cria o `SerializadorDeOperacoes` fora da remontagem e o entrega a `montarAtualizacao`. |

@@ -329,6 +329,14 @@ src/adaptadores/                        # ADAPTADORES — implementam as portas;
     │   ├── listarDiagnosticosConvertidos.ts        # converte a lista; descarta e avisa o de linha inválida
     │   ├── normalizarDocumento.ts                  # Uri → Documento, pela forma textual
     │   └── SEVERIDADE_POR_VALOR_DO_EDITOR.ts       # a tabela 0..3 → Severidade
+    ├── comandos/                                   # um arquivo por comando registrado
+    │   ├── DependenciasDoComandoExcluirProblema.ts # o que executar e a porta de erro
+    │   ├── ID_DO_COMANDO_EXCLUIR_PROBLEMA.ts       # `inlinelens.excluirProblema`, o mesmo do manifesto
+    │   └── registrarComandoExcluirProblema.ts      # registra o comando; a falha vai ao log de erro
+    ├── cursor/
+    │   ├── criarLeitorDoCursorDoEditor.ts          # implementa LeitorDoCursor sobre o editor ativo
+    │   ├── EditorComCursor.ts                      # o endereço e a linha do cursor, por estrutura
+    │   └── lerPosicaoDoCursor.ts                   # editor → documento e linha, ou a ausência
     ├── eventos/                                    # um arquivo por observador de evento do editor
     │   ├── DependenciasDoObservadorDeConfiguracao.ts  # a seção, o que fazer ao mudar e a porta de erro
     │   ├── DependenciasDoObservadorDeDiagnosticos.ts  # a estratégia e as portas de aviso e de erro
@@ -374,7 +382,7 @@ src/adaptadores/vscode/
 │   ├── barra_de_status/
 │   ├── hover/                               # dica ao passar o ponteiro
 │   ├── code_lens/
-│   ├── comandos/                            # um arquivo por comando registrado
+│   ├── comandos/                            #   existe (acima) com o de excluir; faltam os outros, um arquivo cada
 │   │   └── registrarComandoAlternar.ts
 │   └── (o log já existe, acima)
 
@@ -396,6 +404,7 @@ src/composicao/                         # COMPOSIÇÃO — escolhe, uma única v
 ├── observarEditorDaExtensao.ts             # liga cada evento do editor à reação da extensão
 ├── reagirAEditoresVisiveis.ts              # esquece o que foi desenhado e pede a atualização dos visíveis
 ├── reagirAoFechamentoDoDocumento.ts        # esquece o documento fechado nas duas memórias
+├── registrarComandosDaExtensao.ts          # registra os comandos, com o que cada um usa
 ├── ReiniciavelCriado.ts                    # o reinício e o descartável de um recurso remontável
 ├── NOME_DA_SECAO_DE_CONFIGURACAO.ts        # `inlinelens`
 └── NOME_DO_CANAL_DE_LOG.ts                 # `InlineLens`
@@ -584,10 +593,12 @@ teste/
     │   │   ├── FonteDeDiagnosticosDoEditor.teste.ts    # o diagnóstico publicado chega convertido; ida e volta da Uri
     │   │   ├── LeitorDeConfiguracaoDoEditor.teste.ts   # o editor entrega, o domínio valida; inválida cai no padrão
     │   │   ├── NotificadoresNoEditor.teste.ts          # com o window de verdade, as chamadas voltam na hora
+    │   │   ├── criarLeitorDoCursorDoEditor.teste.ts    # lê o documento e a linha do cursor; sem editor, a ausência
     │   │   ├── observarFechamentoDeDocumento.teste.ts  # entrega o documento fechado; falha registrada; descartar para
     │   │   ├── observarMudancaDeConfiguracao.teste.ts  # avisa só da seção observada; falha registrada; descartar para
     │   │   ├── observarMudancaDeEditoresVisiveis.teste.ts  # avisa ao aparecer e ao sumir um editor; falha registrada
     │   │   ├── observarRolagemDoEditor.teste.ts        # rolar avisa a estratégia com o documento; falha registrada
+    │   │   ├── registrarComandoExcluirProblema.teste.ts  # registra e executa o comando; falha registrada; descartar remove
     │   │   ├── RegistradoresNoCanalDeSaida.teste.ts    # as três portas num canal de verdade, lido do arquivo dele
     │   │   └── observarMudancaDeDiagnosticos.teste.ts  # o evento chega à estratégia; falha registrada; descartar para
     │   ├── api/                         #   testes de caracterização: um arquivo por linha do catálogo de runtime/VSCODE.md
